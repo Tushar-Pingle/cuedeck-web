@@ -67,7 +67,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onJumpToDemo, onJumpTo
             <ControllerScene scrollProgressRef={heroProgressRef} compact />
             <div className="glass-hud pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-between rounded-lg px-3 py-2 font-mono text-[10px] tracking-wider text-slate-300 sm:text-[11px]">
               <span className="text-cyan-deck">DECK A · 124.0 BPM · 8A</span>
-              <span className="hidden text-slate-400 sm:inline">MOVE POINTER TO ORBIT</span>
+              <span className="hidden text-slate-400 sm:inline">USB MIDI · 48kHz ENGINE</span>
               <span className="text-amber-deck">DECK B · 124.0 BPM · 9A</span>
             </div>
           </div>
@@ -78,10 +78,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onJumpToDemo, onJumpTo
       <div className="mx-auto mt-12 max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 divide-y divide-slate-800/80 rounded-2xl border border-slate-800/80 bg-[#0B0F15]/80 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
           {[
-            { value: '100', label: 'Built-In Tracks', sub: '10 genres · native 4-stems' },
+            { value: '100', label: 'Built-In Tracks', sub: '10 genres · studio 4-stems' },
             { value: '17', label: 'Guided Lessons', sub: 'Incl. 2 live stem lessons' },
             { value: '6', label: 'MIDI Profiles', sub: '+ Universal MIDI Learn' },
-            { value: '3-Tier', label: 'Offline Stems', sub: 'PCM · DSP · local HTDemucs' },
+            { value: '4-Stem', label: 'Offline Engine', sub: 'Vocals · Melody · Bass · Drums' },
           ].map((item) => (
             <div key={item.label} className="px-5 py-4">
               <div className="font-mono text-2xl font-bold tabular-nums text-slate-50">

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ControllerSwitcher } from './components/ControllerSwitcher';
 import { CueHighwayDemo } from './components/CueHighwayDemo';
 import { DownloadPortal } from './components/DownloadPortal';
@@ -12,37 +12,76 @@ function normalizePath(pathname: string): string {
   return pathname.startsWith('/download') ? '/download' : '/';
 }
 
+function scrollToHash(hash: string, instant = false): void {
+  const el = document.querySelector(hash);
+  if (el) {
+    if (instant) {
+      const top = el.getBoundingClientRect().top + window.scrollY - 64;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'instant' as ScrollBehavior });
+    } else {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+}
+
 export const App: React.FC = () => {
   const [route, setRoute] = useState<string>(() =>
     typeof window !== 'undefined' ? normalizePath(window.location.pathname) : '/',
   );
+  const pendingHashRef = useRef<string | null>(
+    typeof window !== 'undefined' && window.location.hash ? window.location.hash : null,
+  );
 
   useEffect(() => {
     const onPopState = () => {
-      setRoute(normalizePath(window.location.pathname));
+      const nextRoute = normalizePath(window.location.pathname);
+      pendingHashRef.current = window.location.hash || null;
+      setRoute(nextRoute);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  useEffect(() => {
+    document.title =
+      route === '/download'
+        ? 'Download CueDeck Desktop — CueDeck'
+        : 'CueDeck — Interactive Falling-Cue AI DJ Trainer';
+
+    if (route === '/' && pendingHashRef.current) {
+      const hash = pendingHashRef.current;
+      pendingHashRef.current = null;
+      // Double rAF + instant scroll ensures layout settles before landing on the exact section
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          scrollToHash(hash, true);
+        });
+      });
+    }
+  }, [route]);
+
   const navigate = useCallback((path: string, hash?: string) => {
     const target = normalizePath(path);
-    if (window.location.pathname !== target) {
-      window.history.pushState({}, '', `${target}${hash ?? ''}`);
+    const nextUrl = `${target}${hash ?? ''}`;
+    if (window.location.pathname + window.location.hash !== nextUrl) {
+      window.history.pushState({}, '', nextUrl);
+    }
+
+    if (target !== route) {
+      pendingHashRef.current = hash ?? null;
       setRoute(target);
+      if (!hash) {
+        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      }
+      return;
     }
 
     if (hash) {
-      window.requestAnimationFrame(() => {
-        const el = document.querySelector(hash);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      });
+      scrollToHash(hash, false);
     } else {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-  }, []);
+  }, [route]);
 
   return (
     <div className="min-h-screen bg-[#07090D] text-[#EDF2F9]">
@@ -50,7 +89,10 @@ export const App: React.FC = () => {
 
       <main>
         {route === '/download' ? (
-          <DownloadPortal onBackHome={() => navigate('/')} />
+          <DownloadPortal
+            onBackHome={() => navigate('/')}
+            onOpenPricing={() => navigate('/', '#pricing')}
+          />
         ) : (
           <>
             <HeroSection

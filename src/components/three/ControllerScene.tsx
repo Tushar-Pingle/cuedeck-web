@@ -4,13 +4,19 @@ import * as THREE from 'three';
 import { DJControllerModel } from './DJControllerModel';
 import { WebGLFallback } from './WebGLFallback';
 
+let cachedWebGLSupport: boolean | null = null;
+
 export function detectWebGLSupport(): boolean {
+  if (cachedWebGLSupport !== null) return cachedWebGLSupport;
   if (typeof window === 'undefined' || typeof document === 'undefined') return false;
   try {
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    return Boolean(gl);
+    cachedWebGLSupport = Boolean(gl);
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return cachedWebGLSupport;
   } catch {
+    cachedWebGLSupport = false;
     return false;
   }
 }
@@ -44,26 +50,34 @@ interface CameraRigProps {
 const CameraRig: React.FC<CameraRigProps> = ({ scrollProgressRef, compact }) => {
   const { camera } = useThree();
   const targetLook = useRef(new THREE.Vector3(0, 0, 0));
+  const desiredPos = useRef(new THREE.Vector3());
+  const desiredLook = useRef(new THREE.Vector3());
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     const p = scrollProgressRef.current;
 
     if (compact) {
-      camera.position.lerp(new THREE.Vector3(0, 4.15, 7.6), dt * 4);
-      targetLook.current.lerp(new THREE.Vector3(0, -0.05, 0), dt * 4);
+      desiredPos.current.set(0, 4.15, 7.6);
+      desiredLook.current.set(0, -0.05, 0);
+      camera.position.lerp(desiredPos.current, dt * 4);
+      targetLook.current.lerp(desiredLook.current, dt * 4);
       camera.lookAt(targetLook.current);
       return;
     }
 
-    const desiredPos = new THREE.Vector3(
+    desiredPos.current.set(
       Math.sin(p * Math.PI * 1.1) * 2.1,
       THREE.MathUtils.lerp(4.4, 3.65, p) + Math.sin(p * Math.PI) * 0.55,
       THREE.MathUtils.lerp(7.9, 8.9, p),
     );
-    const desiredLook = new THREE.Vector3(0, THREE.MathUtils.lerp(-0.1, 0.55, THREE.MathUtils.smoothstep(p, 0.45, 0.72)), 0);
-    camera.position.lerp(desiredPos, dt * 4);
-    targetLook.current.lerp(desiredLook, dt * 4);
+    desiredLook.current.set(
+      0,
+      THREE.MathUtils.lerp(-0.1, 0.55, THREE.MathUtils.smoothstep(p, 0.45, 0.72)),
+      0,
+    );
+    camera.position.lerp(desiredPos.current, dt * 4);
+    targetLook.current.lerp(desiredLook.current, dt * 4);
     camera.lookAt(targetLook.current);
   });
 
@@ -117,11 +131,11 @@ export const ControllerScene: React.FC<ControllerSceneProps> = ({
 
   const useFallback = forceSchematic || !webglAvailable || reducedMotion || contextLost;
   const fallbackReason = forceSchematic
-    ? 'Schematic View Active'
+    ? '2D Hardware Diagram'
     : reducedMotion
-      ? 'Reduced Motion Schematic'
+      ? 'Reduced Motion Mode'
       : !webglAvailable || contextLost
-        ? 'Interactive Hardware Schematic'
+        ? '2D Hardware Diagram'
         : undefined;
 
   return (
@@ -135,7 +149,7 @@ export const ControllerScene: React.FC<ControllerSceneProps> = ({
         <WebGLFallback activeChapter={activeChapter} compact={compact} reason={fallbackReason} />
       ) : (
         <SceneErrorBoundary
-          fallback={<WebGLFallback activeChapter={activeChapter} compact={compact} reason="Interactive Hardware Schematic" />}
+          fallback={<WebGLFallback activeChapter={activeChapter} compact={compact} reason="2D Hardware Diagram" />}
         >
           <Canvas
             dpr={[1, 1.75]}

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { STEM_LAYERS } from '../../data/siteData';
@@ -13,6 +13,19 @@ export const ExplodedStemsLayer: React.FC<ExplodedStemsLayerProps> = ({ scrollPr
   const layerRefs = useRef<Array<THREE.Group | null>>([]);
   const barRefs = useRef<Array<Array<THREE.Mesh | null>>>([[], [], [], []]);
   const matRefs = useRef<Array<THREE.MeshBasicMaterial | null>>([]);
+
+  const borderEdges = useMemo(() => {
+    const box = new THREE.BoxGeometry(7.2, 0.025, 2.35);
+    const edges = new THREE.EdgesGeometry(box);
+    box.dispose();
+    return edges;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      borderEdges.dispose();
+    };
+  }, [borderEdges]);
 
   const barOffsets = useMemo(() => {
     return STEM_LAYERS.map((layer, li) =>
@@ -83,8 +96,7 @@ export const ExplodedStemsLayer: React.FC<ExplodedStemsLayerProps> = ({ scrollPr
           </mesh>
 
           {/* Machined hairline border frame */}
-          <lineSegments>
-            <edgesGeometry args={[new THREE.BoxGeometry(7.2, 0.025, 2.35)]} />
+          <lineSegments geometry={borderEdges}>
             <lineBasicMaterial color={layer.color} transparent opacity={0.78} />
           </lineSegments>
 

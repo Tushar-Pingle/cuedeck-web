@@ -33,18 +33,20 @@ interface ActiveLinkState {
 
 interface DownloadPortalProps {
   onBackHome: () => void;
+  onOpenPricing: () => void;
 }
 
-function detectRecommendedPlatform(): PlatformId {
-  if (typeof navigator === 'undefined') return 'mac-arm64';
-  const ua = navigator.userAgent.toLowerCase();
-  if (ua.includes('win')) return 'win-setup';
-  if (ua.includes('linux')) return 'linux-appimage';
-  if (ua.includes('mac')) {
-    // Apple Silicon browsers typically don't expose arm directly in UA; default to arm64
-    return 'mac-arm64';
+function detectDesktopRecommendation(): { recommended: PlatformId | null; isMobile: boolean } {
+  if (typeof navigator === 'undefined') {
+    return { recommended: 'mac-arm64', isMobile: false };
   }
-  return 'mac-arm64';
+  const ua = navigator.userAgent.toLowerCase();
+  const isMobile = /android|iphone|ipad|ipod|mobile/.test(ua);
+  if (isMobile) return { recommended: null, isMobile: true };
+  if (ua.includes('win')) return { recommended: 'win-setup', isMobile: false };
+  if (ua.includes('linux')) return { recommended: 'linux-appimage', isMobile: false };
+  if (ua.includes('mac')) return { recommended: 'mac-arm64', isMobile: false };
+  return { recommended: 'mac-arm64', isMobile: false };
 }
 
 function formatCountdown(remainingSec: number): string {
@@ -54,7 +56,7 @@ function formatCountdown(remainingSec: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome }) => {
+export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome, onOpenPricing }) => {
   const [licenseKey, setLicenseKey] = useState('');
   const [checking, setChecking] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -63,7 +65,7 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome }) =>
   const [activeLink, setActiveLink] = useState<ActiveLinkState | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
-  const recommended = useMemo(() => detectRecommendedPlatform(), []);
+  const { recommended, isMobile } = useMemo(() => detectDesktopRecommendation(), []);
   const portalUrl =
     (import.meta.env.VITE_POLAR_PORTAL_URL as string | undefined)?.trim() ||
     'https://polar.sh/purchases';
@@ -80,7 +82,7 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome }) =>
     e.preventDefault();
     const trimmed = licenseKey.trim();
     if (!trimmed) {
-      setErrorMsg('Please enter your Polar license key to unlock installers.');
+      setErrorMsg('Please enter your license key from your Polar receipt.');
       return;
     }
 
@@ -127,7 +129,7 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome }) =>
       });
     } catch {
       setVerified(null);
-      setErrorMsg('Unable to reach the CueDeck download verification service. Please retry.');
+      setErrorMsg('Unable to reach the download verification service. Please try again.');
     } finally {
       setChecking(false);
     }
@@ -154,7 +156,7 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome }) =>
       };
 
       if (!res.ok || !data.ok || !data.downloadUrl) {
-        setErrorMsg(data.error || 'Failed to mint expiring download link.');
+        setErrorMsg(data.error || 'Could not generate your download link. Please try again.');
         return;
       }
 
@@ -168,7 +170,7 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome }) =>
         expiresAtMs: Number.isFinite(parsedExp) ? parsedExp : Date.now() + ttlMs,
       });
     } catch {
-      setErrorMsg('Network error while minting your signed installer link.');
+      setErrorMsg('Network error while preparing your installer download. Please try again.');
     } finally {
       setMintingPlatform(null);
     }
@@ -189,14 +191,14 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome }) =>
       <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-cyan-deck">
-            Private Cloudflare R2 Installer Vault
+            Verified Customer Downloads
           </p>
           <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl">
             Download CueDeck Desktop
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-300 sm:text-base">
-            Enter your Polar.sh license key to unlock signed, single-use download links for macOS,
-            Windows, and Linux. Every link expires automatically after 5 minutes.
+            Enter the license key from your Polar receipt to unlock macOS, Windows, and Linux
+            installers. Links expire automatically after 5 minutes for security.
           </p>
         </div>
 
@@ -211,13 +213,20 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome }) =>
         </a>
       </div>
 
+      {isMobile && (
+        <div className="mt-6 rounded-xl border border-amber-deck/35 bg-amber-deck/10 px-4 py-3 text-xs leading-relaxed text-amber-100">
+          CueDeck is a desktop app for macOS, Windows, and Linux. Open this page on your laptop or
+          studio computer to install.
+        </div>
+      )}
+
       {/* Step 1: License Gate Form */}
       <div className="studio-panel-elevated mt-8 rounded-2xl p-6 sm:p-8">
         {!verified ? (
           <form onSubmit={handleVerifyKey} className="space-y-4">
             <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-slate-300">
               <Lock className="h-3.5 w-3.5 text-amber-deck" />
-              Portal Locked — License Verification Required
+              Enter Your License Key to Unlock Downloads
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row">
@@ -265,11 +274,20 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome }) =>
               </div>
             )}
 
-            <p className="flex items-center gap-1.5 text-xs text-slate-400">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              Keys are verified server-side against Polar.sh. No license secrets are stored in your
-              browser.
-            </p>
+            <div className="flex flex-col gap-3 pt-1 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+              <p className="flex items-center gap-1.5">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                Your license key is verified securely and never stored in your browser.
+              </p>
+              <button
+                id="portal-buy-link"
+                type="button"
+                onClick={onOpenPricing}
+                className="w-fit font-medium text-cyan-deck transition hover:underline"
+              >
+                Don’t have a license? Get Founding 100 ($49) →
+              </button>
+            </div>
           </form>
         ) : (
           <div className="space-y-6">
@@ -316,7 +334,7 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome }) =>
               </div>
             )}
 
-            {/* Active 5-minute signed link banner */}
+            {/* Active 5-minute download link banner */}
             {activeLink && (
               <div
                 id="portal-signed-link-banner"
@@ -326,8 +344,8 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome }) =>
                   <div className="flex items-center gap-2 font-mono text-xs font-semibold text-cyan-deck">
                     <Clock className="h-3.5 w-3.5" />
                     {remainingSec > 0
-                      ? `Signed link expires in ${formatCountdown(remainingSec)} (5-minute limit)`
-                      : 'Signed link expired — click the installer button to mint a fresh link'}
+                      ? `Download link active for ${formatCountdown(remainingSec)} (expires after 5 minutes for security)`
+                      : 'Download link expired — click below to generate a fresh link'}
                   </div>
                   <div className="mt-1 font-mono text-xs text-slate-200">{activeLink.filename}</div>
                 </div>
@@ -402,12 +420,12 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome }) =>
                       {isMinting ? (
                         <>
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          Signing URL…
+                          Preparing…
                         </>
                       ) : (
                         <>
                           <Download className="h-3.5 w-3.5" />
-                          Get 5-Min Link
+                          Get Download Link
                         </>
                       )}
                     </button>

@@ -8,7 +8,7 @@ export const ControllerSwitcher: React.FC = () => {
   const isAmber = active.accent === 'amber';
 
   return (
-    <section id="controllers" className="border-b border-slate-800/60 py-16 lg:py-24">
+    <section id="controllers" className="scroll-mt-20 border-b border-slate-800/60 py-16 lg:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
@@ -127,11 +127,11 @@ export const ControllerSwitcher: React.FC = () => {
                 {/* Deck 1 */}
                 <div className="col-span-4 flex flex-col items-center gap-3 rounded-xl border border-slate-800 bg-[#0D131C] p-3">
                   <div
-                    className={`flex h-20 w-20 items-center justify-center rounded-full border-2 sm:h-24 sm:w-24 ${
+                    className={`flex h-14 w-14 items-center justify-center rounded-full border-2 sm:h-20 sm:w-20 md:h-24 md:w-24 ${
                       isAmber ? 'border-amber-deck/80' : 'border-cyan-deck/80'
                     }`}
                   >
-                    <div className="h-6 w-6 rounded-full border border-slate-700 bg-slate-900" />
+                    <div className="h-5 w-5 rounded-full border border-slate-700 bg-slate-900 sm:h-6 sm:w-6" />
                   </div>
                   <div
                     className={`grid w-full gap-1.5 ${
@@ -173,10 +173,16 @@ export const ControllerSwitcher: React.FC = () => {
                     className={`mt-1 w-full rounded border px-1 py-1 text-center font-mono text-[9px] font-semibold ${
                       active.hasPaddleFx
                         ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
-                        : 'border-slate-700 bg-slate-900 text-slate-300'
+                        : active.id === 'numark-party-mix'
+                          ? 'border-amber-deck/50 bg-amber-deck/15 text-amber-deck'
+                          : 'border-slate-700 bg-slate-900 text-slate-300'
                     }`}
                   >
-                    {active.hasPaddleFx ? 'FX PADDLES' : 'BEAT FX'}
+                    {active.hasPaddleFx
+                      ? 'FX PADDLES'
+                      : active.id === 'numark-party-mix'
+                        ? 'PAD FX'
+                        : 'BEAT FX'}
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-slate-800">
                     <div className="mx-auto h-full w-4 rounded-full bg-slate-200" />
@@ -185,8 +191,8 @@ export const ControllerSwitcher: React.FC = () => {
 
                 {/* Deck 2 */}
                 <div className="col-span-4 flex flex-col items-center gap-3 rounded-xl border border-slate-800 bg-[#0D131C] p-3">
-                  <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-amber-deck/80 sm:h-24 sm:w-24">
-                    <div className="h-6 w-6 rounded-full border border-slate-700 bg-slate-900" />
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-amber-deck/80 sm:h-20 sm:w-20 md:h-24 md:w-24">
+                    <div className="h-5 w-5 rounded-full border border-slate-700 bg-slate-900 sm:h-6 sm:w-6" />
                   </div>
                   <div
                     className={`grid w-full gap-1.5 ${

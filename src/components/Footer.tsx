@@ -15,12 +15,17 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-8 border-b border-slate-800/80 pb-8 md:flex-row md:items-center">
           <div>
-            <div className="flex items-center gap-2 text-slate-100">
+            <button
+              id="footer-logo-btn"
+              type="button"
+              onClick={() => onNavigate('/')}
+              className="flex items-center gap-2 text-slate-100 transition hover:opacity-85 focus:outline-none"
+            >
               <Disc3 className="h-4 w-4 text-cyan-deck" />
               <span className="font-display text-base font-bold">
                 Cue<span className="text-cyan-deck">Deck</span>
               </span>
-            </div>
+            </button>
             <p className="mt-2 max-w-md text-xs leading-relaxed text-slate-400">
               Interactive falling-cue AI DJ trainer for macOS, Windows, and Linux. Built in Canada.
             </p>
@@ -28,22 +33,22 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
           <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-slate-300">
             <button type="button" onClick={() => onNavigate('/', '#showcase')} className="hover:text-cyan-deck">
-              3D Showcase
+              Features
             </button>
             <button type="button" onClick={() => onNavigate('/', '#controllers')} className="hover:text-cyan-deck">
               Controllers
             </button>
             <button type="button" onClick={() => onNavigate('/', '#demo')} className="hover:text-cyan-deck">
-              30s Demo
+              Live Demo
             </button>
             <button type="button" onClick={() => onNavigate('/', '#pricing')} className="hover:text-cyan-deck">
               Pricing
             </button>
             <button type="button" onClick={() => onNavigate('/download')} className="hover:text-cyan-deck">
-              Download Portal
+              Download
             </button>
             <a href={portalUrl} target="_blank" rel="noopener noreferrer" className="hover:text-cyan-deck">
-              Polar Customer Portal
+              Manage License & Devices
             </a>
           </div>
         </div>

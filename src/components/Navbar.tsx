@@ -10,9 +10,9 @@ export const Navbar: React.FC<NavbarProps> = ({ route, onNavigate }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = [
-    { label: '3D Showcase', hash: '#showcase' },
+    { label: 'Features', hash: '#showcase' },
     { label: 'Controllers', hash: '#controllers' },
-    { label: '30s Demo', hash: '#demo' },
+    { label: 'Live Demo', hash: '#demo' },
     { label: 'Pricing', hash: '#pricing' },
   ];
 
@@ -64,7 +64,7 @@ export const Navbar: React.FC<NavbarProps> = ({ route, onNavigate }) => {
             }`}
           >
             <Download className="h-3.5 w-3.5" />
-            Download Portal
+            Download
           </button>
         </nav>
 
@@ -75,7 +75,7 @@ export const Navbar: React.FC<NavbarProps> = ({ route, onNavigate }) => {
             onClick={() => handleLink('#pricing')}
             className="hardware-btn-primary rounded-lg px-4 py-2 text-xs font-semibold tracking-wide"
           >
-            Founding Access — $49
+            Get CueDeck — $49
           </button>
         </div>
 
@@ -113,14 +113,14 @@ export const Navbar: React.FC<NavbarProps> = ({ route, onNavigate }) => {
               className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-200 transition hover:bg-slate-800/60"
             >
               <Download className="h-4 w-4 text-cyan-deck" />
-              Download Portal
+              Download
             </button>
             <button
               type="button"
               onClick={() => handleLink('#pricing')}
               className="hardware-btn-primary mt-2 rounded-lg px-4 py-2.5 text-center text-sm"
             >
-              Founding 100 — $49 One-Time
+              Get CueDeck — $49 One-Time
             </button>
           </div>
         </div>

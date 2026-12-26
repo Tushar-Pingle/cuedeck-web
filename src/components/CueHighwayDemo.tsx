@@ -33,6 +33,7 @@ interface CueHighwayDemoProps {
 }
 
 export const CueHighwayDemo: React.FC<CueHighwayDemoProps> = ({ onJumpToPricing }) => {
+  const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const audioRef = useRef<DemoAudioSynth | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -186,34 +187,36 @@ export const CueHighwayDemo: React.FC<CueHighwayDemoProps> = ({ onJumpToPricing 
       ctx.fillText(lane.keyLabel, cx, strikeY);
     });
 
-    // Falling cues
-    for (const cue of cuesRef.current) {
-      if (cue.state === 'hit') continue;
-      const dt = cue.timeSec - elapsed;
-      if (dt > NOTE_TRAVEL_SEC || dt < -0.35) continue;
+    // Falling cues (hidden while idle for a clean uncluttered start frame)
+    if (phaseRef.current !== 'idle') {
+      for (const cue of cuesRef.current) {
+        if (cue.state === 'hit') continue;
+        const dt = cue.timeSec - elapsed;
+        if (dt > NOTE_TRAVEL_SEC || dt < -0.35) continue;
 
-      const norm = 1 - dt / NOTE_TRAVEL_SEC;
-      const y = norm * strikeY;
-      const lane = DEMO_LANES[cue.lane];
-      const cx = cue.lane * laneW + laneW / 2;
-      const noteW = Math.min(laneW - 18, 86);
-      const noteH = 18;
+        const norm = 1 - dt / NOTE_TRAVEL_SEC;
+        const y = norm * strikeY;
+        const lane = DEMO_LANES[cue.lane];
+        const cx = cue.lane * laneW + laneW / 2;
+        const noteW = Math.min(laneW - 18, 86);
+        const noteH = 18;
 
-      ctx.save();
-      ctx.globalAlpha = cue.state === 'missed' ? 0.3 : 1;
-      ctx.fillStyle = cue.state === 'missed' ? '#475569' : lane.color;
-      ctx.shadowColor = cue.state === 'missed' ? 'transparent' : lane.color;
-      ctx.shadowBlur = 14;
-      ctx.beginPath();
-      ctx.roundRect(cx - noteW / 2, y - noteH / 2, noteW, noteH, 5);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = '#07090D';
-      ctx.font = '700 9px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(lane.label, cx, y + 0.5);
-      ctx.restore();
+        ctx.save();
+        ctx.globalAlpha = cue.state === 'missed' ? 0.3 : 1;
+        ctx.fillStyle = cue.state === 'missed' ? '#475569' : lane.color;
+        ctx.shadowColor = cue.state === 'missed' ? 'transparent' : lane.color;
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.roundRect(cx - noteW / 2, y - noteH / 2, noteW, noteH, 5);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#07090D';
+        ctx.font = '700 9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(lane.label, cx, y + 0.5);
+        ctx.restore();
+      }
     }
 
     // Particles
@@ -257,6 +260,9 @@ export const CueHighwayDemo: React.FC<CueHighwayDemoProps> = ({ onJumpToPricing 
   }, []);
 
   const startDemo = useCallback(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     if (!audioRef.current) {
       audioRef.current = new DemoAudioSynth();
     }
@@ -297,11 +303,31 @@ export const CueHighwayDemo: React.FC<CueHighwayDemoProps> = ({ onJumpToPricing 
     rafRef.current = requestAnimationFrame(tick);
   }, [muted, renderFrame, stopLoop, syncHud]);
 
+  const stopDemo = useCallback(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    stopLoop();
+    audioRef.current?.reset();
+    phaseRef.current = 'idle';
+    cuesRef.current = buildDemoChart();
+    scoreRef.current = createInitialScore();
+    particlesRef.current = [];
+    activeLaneFlashRef.current = [0, 0, 0, 0, 0];
+    setPhase('idle');
+    setTimeRemaining(DEMO_DURATION_SEC);
+    setHudScore(0);
+    setHudStreak(0);
+    setHudAccuracy(100);
+    setLastJudgment(null);
+    renderFrame(0);
+  }, [renderFrame, stopLoop]);
+
   // Draw initial idle canvas preview
   useEffect(() => {
-    renderFrame(1.0);
+    renderFrame(0);
     const onResize = () => {
-      if (phaseRef.current !== 'playing') renderFrame(1.0);
+      if (phaseRef.current !== 'playing') renderFrame(0);
     };
     window.addEventListener('resize', onResize);
     return () => {
@@ -329,11 +355,22 @@ export const CueHighwayDemo: React.FC<CueHighwayDemoProps> = ({ onJumpToPricing 
       if (phaseRef.current === 'playing') {
         e.preventDefault();
         triggerLane(lane);
+      } else if (
+        phaseRef.current === 'idle' &&
+        e.code !== 'Space' &&
+        !(target && ['BUTTON', 'A'].includes(target.tagName)) &&
+        sectionRef.current
+      ) {
+        const rect = sectionRef.current.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.85 && rect.bottom > window.innerHeight * 0.15) {
+          e.preventDefault();
+          startDemo();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [triggerLane]);
+  }, [startDemo, triggerLane]);
 
   // Optional Web MIDI input detection (gracefully degrades outside Chromium or without device)
   useEffect(() => {
@@ -417,12 +454,12 @@ export const CueHighwayDemo: React.FC<CueHighwayDemoProps> = ({ onJumpToPricing 
           : 'Detecting Web MIDI…';
 
   return (
-    <section id="demo" className="border-b border-slate-800/60 py-16 lg:py-24">
+    <section ref={sectionRef} id="demo" className="scroll-mt-20 border-b border-slate-800/60 py-16 lg:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-emerald-400">
-              Interactive Try-Before-You-Buy Mini-Demo
+              Live Browser Demo · No Download Required
             </p>
             <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl">
               Play 30 seconds of the Cue Highway right here.
@@ -520,6 +557,17 @@ export const CueHighwayDemo: React.FC<CueHighwayDemoProps> = ({ onJumpToPricing 
                 )}
               </button>
 
+              {phase === 'playing' && (
+                <button
+                  id="demo-stop-btn"
+                  type="button"
+                  onClick={stopDemo}
+                  className="hardware-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium text-slate-200 sm:text-sm"
+                >
+                  Stop
+                </button>
+              )}
+
               <button
                 id="demo-start-btn"
                 type="button"
@@ -545,15 +593,27 @@ export const CueHighwayDemo: React.FC<CueHighwayDemoProps> = ({ onJumpToPricing 
           <div className="relative h-[300px] w-full sm:h-[340px]">
             <canvas
               ref={canvasRef}
-              className="block h-full w-full"
+              onClick={() => {
+                if (phaseRef.current === 'idle') startDemo();
+              }}
+              className={`block h-full w-full ${phase === 'idle' ? 'cursor-pointer' : ''}`}
               aria-label="CueDeck 30-second playable Cue Highway canvas"
             />
 
             {phase === 'idle' && (
-              <div className="pointer-events-none absolute inset-x-4 top-[38%] flex justify-center">
-                <span className="max-w-md rounded-lg border border-slate-700/70 bg-[#0A0E14]/90 px-3.5 py-2 text-center font-mono text-[10px] leading-relaxed tracking-wider text-slate-200 backdrop-blur-sm sm:text-xs">
-                  124 BPM · PRESS START OR TAP{' '}
-                  <span className="text-cyan-deck">A / S / D / F / SPACE</span>
+              <div className="pointer-events-none absolute inset-x-4 top-[30%] flex flex-col items-center gap-3">
+                <button
+                  id="demo-overlay-start-btn"
+                  type="button"
+                  onClick={startDemo}
+                  className="hardware-btn-primary pointer-events-auto inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold shadow-2xl"
+                >
+                  <Play className="h-4 w-4" />
+                  Tap to Start 30s Demo
+                </button>
+                <span className="max-w-md rounded-lg border border-slate-700/70 bg-[#0A0E14]/90 px-3.5 py-1.5 text-center font-mono text-[10px] leading-relaxed tracking-wider text-slate-300 backdrop-blur-sm sm:text-xs">
+                  124 BPM · USE{' '}
+                  <span className="text-cyan-deck">A / S / D / F / SPACE</span> OR TAP PADS BELOW
                 </span>
               </div>
             )}

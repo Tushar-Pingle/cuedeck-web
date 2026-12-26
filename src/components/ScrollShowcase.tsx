@@ -10,6 +10,7 @@ gsap.registerPlugin(ScrollTrigger);
 export const ScrollShowcase: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
   const scrollProgressRef = useRef<number>(0);
+  const manualLockUntilRef = useRef<number>(0);
   const [activeIndex, setActiveIndex] = useState(0);
   const [forceSchematic, setForceSchematic] = useState(false);
 
@@ -31,6 +32,7 @@ export const ScrollShowcase: React.FC = () => {
         end: 'bottom bottom',
         scrub: 0.4,
         onUpdate: (self) => {
+          if (Date.now() < manualLockUntilRef.current) return;
           scrollProgressRef.current = self.progress;
           const idx = Math.min(
             SHOWCASE_CHAPTERS.length - 1,
@@ -45,6 +47,7 @@ export const ScrollShowcase: React.FC = () => {
   }, []);
 
   const handleSelectChapter = (idx: number) => {
+    manualLockUntilRef.current = Date.now() + 900;
     setActiveIndex(idx);
     const [start, end] = SHOWCASE_CHAPTERS[idx].progressRange;
     scrollProgressRef.current = (start + end) / 2;
@@ -56,42 +59,21 @@ export const ScrollShowcase: React.FC = () => {
     <section
       id="showcase"
       ref={sectionRef}
-      className="relative border-b border-slate-800/60 py-16 lg:py-24"
+      className="relative scroll-mt-20 border-b border-slate-800/60 py-16 lg:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-amber-deck">
-              Scroll-Choreographed Hardware Tour
-            </p>
-            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl">
-              From USB plug-in to 4-stem separation.
-            </h2>
-          </div>
-
-          <button
-            id="showcase-view-toggle"
-            type="button"
-            onClick={() => setForceSchematic((v) => !v)}
-            className="hardware-btn-secondary inline-flex w-fit items-center gap-2 rounded-lg px-3.5 py-2 font-mono text-xs text-slate-200"
-          >
-            {forceSchematic ? (
-              <>
-                <Box className="h-3.5 w-3.5 text-cyan-deck" />
-                Switch to 3D View
-              </>
-            ) : (
-              <>
-                <Layers className="h-3.5 w-3.5 text-amber-deck" />
-                Schematic View
-              </>
-            )}
-          </button>
+        <div>
+          <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-amber-deck">
+            How CueDeck Works
+          </p>
+          <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl">
+            From USB plug-in to 4-stem separation.
+          </h2>
         </div>
 
         <div className="mt-10 grid items-start gap-8 lg:grid-cols-12">
-          {/* Left: Scrolling narrative chapters */}
-          <div className="flex flex-col gap-6 lg:col-span-5">
+          {/* Left on desktop / below viewport on mobile: Scrolling narrative chapters */}
+          <div className="order-last flex flex-col gap-5 lg:order-first lg:col-span-5 lg:gap-6">
             {SHOWCASE_CHAPTERS.map((chapter, idx) => {
               const isActive = idx === activeIndex;
               return (
@@ -150,30 +132,55 @@ export const ScrollShowcase: React.FC = () => {
             })}
           </div>
 
-          {/* Right: Sticky 3D Viewport */}
-          <div className="lg:sticky lg:top-24 lg:col-span-7">
+          {/* Right on desktop / top on mobile: Sticky 3D Viewport */}
+          <div className="order-first lg:sticky lg:top-24 lg:order-last lg:col-span-7">
             <div className="studio-panel relative overflow-hidden rounded-2xl p-2">
-              <div className="relative h-[360px] w-full overflow-hidden rounded-xl bg-[#070A0F] sm:h-[460px] lg:h-[520px]">
+              <div className="relative h-[340px] w-full overflow-hidden rounded-xl bg-[#070A0F] sm:h-[460px] lg:h-[520px]">
                 <ControllerScene
                   scrollProgressRef={scrollProgressRef}
                   activeChapter={activeIndex}
                   forceSchematic={forceSchematic}
                 />
 
-                {/* Top telemetry overlay */}
-                <div className="glass-hud pointer-events-none absolute left-3 right-3 top-3 flex items-center justify-between rounded-lg px-3.5 py-2 font-mono text-[11px]">
-                  <span className="font-semibold text-slate-100">
-                    {activeChapter.index} · {activeChapter.eyebrow}
+                {/* Top telemetry overlay with 2D/3D toggle */}
+                <div className="glass-hud pointer-events-none absolute left-3 right-3 top-3 flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 font-mono text-[11px]">
+                  <span className="truncate font-semibold text-slate-100">
+                    <span className="sm:hidden">
+                      {activeChapter.index} · {activeChapter.eyebrow.split(' · ')[0].split(' + ')[0]}
+                    </span>
+                    <span className="hidden sm:inline">
+                      {activeChapter.index} · {activeChapter.eyebrow}
+                    </span>
                   </span>
-                  <div className="flex items-center gap-1.5">
-                    {SHOWCASE_CHAPTERS.map((c, i) => (
-                      <span
-                        key={c.id}
-                        className={`h-1.5 rounded-full transition-all ${
-                          i === activeIndex ? 'w-5 bg-cyan-deck' : 'w-1.5 bg-slate-600'
-                        }`}
-                      />
-                    ))}
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <div className="hidden items-center gap-1.5 sm:flex">
+                      {SHOWCASE_CHAPTERS.map((c, i) => (
+                        <span
+                          key={c.id}
+                          className={`h-1.5 rounded-full transition-all ${
+                            i === activeIndex ? 'w-5 bg-cyan-deck' : 'w-1.5 bg-slate-600'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <button
+                      id="showcase-view-toggle"
+                      type="button"
+                      onClick={() => setForceSchematic((v) => !v)}
+                      className="pointer-events-auto inline-flex items-center gap-1.5 rounded-md border border-slate-700/80 bg-[#0B1017]/90 px-2.5 py-1 font-mono text-[10px] font-semibold text-slate-200 transition hover:border-cyan-deck/60 hover:text-cyan-deck"
+                    >
+                      {forceSchematic ? (
+                        <>
+                          <Box className="h-3 w-3 text-cyan-deck" />
+                          3D View
+                        </>
+                      ) : (
+                        <>
+                          <Layers className="h-3 w-3 text-amber-deck" />
+                          2D Diagram
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
 

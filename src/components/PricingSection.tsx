@@ -11,17 +11,10 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onOpenDownload }
   const [checkoutNotice, setCheckoutNotice] = useState(false);
 
   const checkoutUrl = (import.meta.env.VITE_POLAR_CHECKOUT_URL as string | undefined)?.trim() || '';
-
-  const handleCheckout = () => {
-    if (checkoutUrl && /^https?:\/\//i.test(checkoutUrl)) {
-      window.open(checkoutUrl, '_blank', 'noopener,noreferrer');
-      return;
-    }
-    setCheckoutNotice(true);
-  };
+  const hasCheckoutUrl = Boolean(checkoutUrl && /^https:\/\//i.test(checkoutUrl));
 
   return (
-    <section id="pricing" className="border-b border-slate-800/60 py-16 lg:py-24">
+    <section id="pricing" className="scroll-mt-20 border-b border-slate-800/60 py-16 lg:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-amber-deck">
@@ -31,8 +24,8 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onOpenDownload }
             Pay once. Train offline forever.
           </h2>
           <p className="mt-3 text-sm text-slate-300 sm:text-base">
-            No recurring subscriptions or surprise cloud credits. Processed globally by Polar.sh
-            with automatic GST/VAT/sales tax receipts and instant license key delivery.
+            No recurring subscriptions or surprise cloud credits. Secure global checkout with
+            automatic tax receipts and instant license key delivery via Polar.sh.
           </p>
         </div>
 
@@ -69,15 +62,28 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onOpenDownload }
             </ul>
 
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <button
-                id="pricing-checkout-btn"
-                type="button"
-                onClick={handleCheckout}
-                className="hardware-btn-primary inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm sm:text-base"
-              >
-                Buy Founding License — $49
-                <ArrowRight className="h-4 w-4" />
-              </button>
+              {hasCheckoutUrl ? (
+                <a
+                  id="pricing-checkout-btn"
+                  href={checkoutUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hardware-btn-primary inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm sm:text-base"
+                >
+                  Buy Founding License — $49
+                  <ArrowRight className="h-4 w-4" />
+                </a>
+              ) : (
+                <button
+                  id="pricing-checkout-btn"
+                  type="button"
+                  onClick={() => setCheckoutNotice(true)}
+                  className="hardware-btn-primary inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm sm:text-base"
+                >
+                  Buy Founding License — $49
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              )}
 
               <button
                 id="pricing-download-btn"
@@ -86,26 +92,26 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onOpenDownload }
                 className="hardware-btn-secondary inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-medium"
               >
                 <Download className="h-4 w-4 text-cyan-deck" />
-                Already bought?
+                Have a license? Download
               </button>
             </div>
 
             {checkoutNotice && (
               <div
                 id="pricing-checkout-notice"
-                className="mt-4 rounded-lg border border-amber-deck/40 bg-amber-deck/10 px-3.5 py-2.5 font-mono text-xs text-amber-200"
+                className="mt-4 rounded-lg border border-amber-deck/40 bg-amber-deck/10 px-3.5 py-2.5 text-xs leading-relaxed text-amber-100"
               >
-                Set <code className="font-semibold">VITE_POLAR_CHECKOUT_URL</code> in your
-                environment to link this button to your live Polar.sh checkout.
+                Founding 100 checkout is opening shortly. Try the 30-second live demo above or
+                check back soon.
               </div>
             )}
 
             <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-slate-800 bg-[#080C12] p-3.5 text-xs text-slate-300">
               <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-cyan-deck" />
               <p>
-                <strong className="text-slate-100">Transparent BYOK AI Coach:</strong> CueDeck
-                uses Bring-Your-Own-Key for the optional Anthropic Claude coach so you never pay
-                a monthly fee. Every deck, lesson, stem engine, and set builder works without a key.
+                <strong className="text-slate-100">Optional AI Coach — Zero Monthly Fees:</strong>{' '}
+                Add your own Anthropic Claude API key anytime for live AI feedback on your
+                transitions. Every deck, lesson, stem tool, and set builder works without a key.
               </p>
             </div>
           </div>
@@ -134,12 +140,12 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onOpenDownload }
 
             <div className="studio-panel rounded-2xl p-6">
               <div className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                Global Checkout via Polar.sh
+                Instant Global Checkout
               </div>
               <p className="mt-2.5 text-sm leading-relaxed text-slate-300">
-                Merchant of Record handling global GST, VAT, and sales tax compliance automatically.
-                Your receipt includes your license key and a direct link to the private Cloudflare
-                R2 download portal.
+                Pay securely worldwide with major cards, Apple Pay, or Google Pay through Polar.sh.
+                Your email receipt includes automatic tax invoices, your license key, and direct
+                access to macOS, Windows, and Linux downloads.
               </p>
             </div>
           </div>

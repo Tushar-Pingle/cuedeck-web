@@ -54,7 +54,7 @@ const PLATFORM_TEMPLATES: readonly PlatformTemplate[] = [
   },
   {
     platform: 'win-setup',
-    label: 'Windows Installer (NSIS)',
+    label: 'Windows Installer',
     osName: 'Windows',
     arch: 'x64',
     filename: (v) => `CueDeck.Setup.${v}.exe`,
