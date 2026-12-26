@@ -51,6 +51,11 @@ npx wrangler secret put DOWNLOAD_SIGNING_SECRET
 - `GET /api/download/file?token=...` — fallback HMAC-signed streaming route backed by `INSTALLERS_BUCKET`.
 - `GET /api/health` — lightweight health check.
 
+## Go-To-Market & Launch Operations
+
+- [`GTM-PLAYBOOK.md`](./GTM-PLAYBOOK.md) — Founding 100 positioning, 10 short-form video scripts, filming & direct audio setup, community launch templates, micro-DJ affiliate outreach, countdown calendar, and trademark-safe copy sheet.
+- [`LAUNCH-OPS-RUNBOOK.md`](./LAUNCH-OPS-RUNBOOK.md) — Canada-specific step-by-step checklists for Polar.sh, Cloudflare Workers + private R2 gated downloads, Apple Developer notarization, and Microsoft Azure Artifact Signing.
+
 ## Trademark Notice
 
 CueDeck is an independent DJ training application. Compatible with Pioneer DJ DDJ-FLX4, DDJ-REV1, DDJ-FLX6, and Numark controllers. All product names and trademarks belong to their respective owners.
