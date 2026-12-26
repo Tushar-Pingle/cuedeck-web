@@ -1,0 +1,9 @@
+# Cloudflare Worker secrets template (NEVER commit real values!)
+# Upload to production with: npx wrangler secret put <KEY>
+POLAR_ORGANIZATION_ID=
+POLAR_ACCESS_TOKEN=
+POLAR_BENEFIT_ID=
+R2_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+DOWNLOAD_SIGNING_SECRET=

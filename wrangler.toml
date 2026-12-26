@@ -1,0 +1,18 @@
+name = "cuedeck-web"
+main = "worker/index.ts"
+compatibility_date = "2025-01-15"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = true
+
+[vars]
+CUEDECK_RELEASE_VERSION = "3.1.1"
+POLAR_API_BASE = "https://api.polar.sh"
+R2_BUCKET_NAME = "cuedeck-installers"
+
+[[r2_buckets]]
+binding = "INSTALLERS_BUCKET"
+bucket_name = "cuedeck-installers"
