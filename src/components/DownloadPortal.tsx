@@ -23,6 +23,7 @@ type PlatformId = DownloadPlatformInfo['platform'];
 interface VerifiedLicense {
   displayKey: string;
   activationsUsed: number;
+  activationsReported: boolean;
   activationLimit: number;
   version: string;
   platforms: DownloadPlatformInfo[];
@@ -109,6 +110,7 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome, onOp
         error?: string;
         displayKey?: string;
         activationsUsed?: number;
+        activationsReported?: boolean;
         activationLimit?: number;
         version?: string;
         platforms?: DownloadPlatformInfo[];
@@ -124,8 +126,9 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome, onOp
       }
 
       setVerified({
-        displayKey: data.displayKey || 'CUED-****-VERIFIED',
+        displayKey: data.displayKey || 'CUEDECK-****-VERIFIED',
         activationsUsed: data.activationsUsed ?? 0,
+        activationsReported: Boolean(data.activationsReported),
         activationLimit: data.activationLimit ?? 2,
         version: data.version || DEFAULT_RELEASE_VERSION,
         platforms:
@@ -248,7 +251,7 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome, onOp
                   spellCheck={false}
                   value={licenseKey}
                   onChange={(e) => setLicenseKey(e.target.value)}
-                  placeholder="CUED-XXXX-XXXX-XXXX"
+                  placeholder="CUEDECK-XXXX-XXXX-XXXX"
                   className="w-full rounded-full border border-white/15 bg-[#06080C] py-3.5 pl-11 pr-5 font-mono text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-white/40 focus:outline-none"
                 />
               </div>
@@ -309,7 +312,9 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome, onOp
                   <div id="portal-verified-key" className="font-mono text-sm text-zinc-100">
                     {verified.displayKey}{' '}
                     <span className="text-zinc-500">
-                      ({verified.activationsUsed}/{verified.activationLimit} devices used)
+                      {verified.activationsReported
+                        ? `(${verified.activationsUsed}/${verified.activationLimit} devices used)`
+                        : `(Up to ${verified.activationLimit} devices)`}
                     </span>
                   </div>
                 </div>

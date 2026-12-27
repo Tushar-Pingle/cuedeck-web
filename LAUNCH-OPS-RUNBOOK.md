@@ -1,416 +1,429 @@
-# CueDeck — Launch & Operations Runbook (Canada)
+# CueDeck — Single-Sitting Launch & Operations Runbook (Canada)
 
-Step-by-step operator checklist for deploying **Polar.sh** billing/licensing, **Cloudflare Workers + private R2** gated downloads, and phased **macOS / Windows code signing** from Canada.
+Complete, chronological, copy-pasteable walkthrough to go from **zero live infrastructure → live custom domain + Polar.sh payments + Cloudflare Workers + private R2 gated downloads + licensed desktop installers** in **one ~45–60 minute sitting** from Canada.
 
-> **Security rule:** Never commit real secrets, `.env.production`, `.dev.vars`, Polar tokens, R2 S3 keys, `.p12` certificates, or passwords to Git. Keep `Tushar-Pingle/cuedeck-dj-academy` strictly **private** (`ADR-002`) and use **Polar.sh** exclusively (`ADR-003` — do not use Lemon Squeezy).
+> **Security & Repo Guardrails (`AGENTS.md` / `ADR-002` / `ADR-003`):**
+> - Never commit `.env.production`, `.dev.vars`, Polar tokens (`polar_oat_*`), R2 S3 keys, `.p12` certificates, or passwords to Git.
+> - Keep `Tushar-Pingle/cuedeck-dj-academy` strictly **private**; keep website/Worker code in `Tushar-Pingle/cuedeck-web`.
+> - Use **Polar.sh** exclusively (do not use Lemon Squeezy).
 
 ---
 
-## 0. Configuration & Secret Separation Map
+## Before You Start (2-Minute Desk Prep)
 
-Verify every variable lives in the **exact** right place before running commands.
+Have these ready so you can finish in one uninterrupted session:
+- [ ] **Canadian government photo ID** (for Polar.sh / Stripe Express KYC verification)
+- [ ] **Canadian bank account info** (transit / institution / account number for CAD EFT payouts — or Wise USD details if you prefer USD payouts)
+- [ ] **Credit/debit card** (for Cloudflare Registrar domain registration, typically `~$10–$16 USD/yr` at wholesale cost)
+- [ ] **Terminal** in `/path/to/cuedeck-web` with Node 22+, `git`, and GitHub CLI authenticated (`gh auth status`)
+- [ ] **Password manager / private scratchpad** (never paste secrets into Git)
 
-| Surface | Key Name | Visibility | Where It Is Used |
+### Your Launch Scratchpad (Fill As You Go)
+
+| Variable | Where You Get It | Visibility | Your Value (keep in password manager) |
 | --- | --- | --- | --- |
-| `cuedeck-web` frontend (`.env.local` / build env) | `VITE_POLAR_CHECKOUT_URL` | **Public** (bundled into browser) | `src/components/PricingSection.tsx` checkout button |
-| `cuedeck-web` frontend (`.env.local` / build env) | `VITE_POLAR_PORTAL_URL` | **Public** (bundled into browser) | Customer self-service portal links |
-| `cuedeck-web` `wrangler.toml` `[vars]` | `CUEDECK_RELEASE_VERSION` | **Public** | Currently `"3.1.1"` — selects R2 key `releases/v<ver>/<file>` |
-| `cuedeck-web` `wrangler.toml` `[vars]` | `POLAR_API_BASE` | **Public** | `"https://api.polar.sh"` |
-| `cuedeck-web` `wrangler.toml` `[vars]` | `R2_BUCKET_NAME` | **Public** | `"cuedeck-installers"` |
-| `cuedeck-web` `wrangler.toml` `[[r2_buckets]]` | `INSTALLERS_BUCKET` | **Binding** | Private R2 bucket `"cuedeck-installers"` |
-| `cuedeck-web` Worker Secrets (`wrangler secret put`) | `POLAR_ORGANIZATION_ID` | **Secret** | Polar org scope for `/api/license/status` & `/api/download` |
-| `cuedeck-web` Worker Secrets (`wrangler secret put`) | `POLAR_ACCESS_TOKEN` | **Secret** | Enables authenticated `POST /v1/license-keys/validate` |
-| `cuedeck-web` Worker Secrets (`wrangler secret put`) | `POLAR_BENEFIT_ID` | **Secret** | Rejects keys from unrelated Polar benefits |
-| `cuedeck-web` Worker Secrets (`wrangler secret put`) | `R2_ACCOUNT_ID` | **Secret** | AWS SigV4 R2 presigner host `<accountId>.r2.cloudflarestorage.com` |
-| `cuedeck-web` Worker Secrets (`wrangler secret put`) | `R2_ACCESS_KEY_ID` | **Secret** | Scoped R2 Object Read Only S3 key ID |
-| `cuedeck-web` Worker Secrets (`wrangler secret put`) | `R2_SECRET_ACCESS_KEY` | **Secret** | Scoped R2 Object Read Only S3 secret |
-| `cuedeck-web` Worker Secrets (optional fallback) | `DOWNLOAD_SIGNING_SECRET` | **Secret** (min 16 chars) | HMAC fallback token for `GET /api/download/file` |
-| `cuedeck-dj-academy` **GitHub Actions Variables** | `POLAR_LICENSE_API_BASE` | **Public** (compiled in) | Optional override (default `https://api.polar.sh/v1/customer-portal/license-keys`) |
-| `cuedeck-dj-academy` **GitHub Actions Variables** | `POLAR_ORGANIZATION_ID` | **Public** (compiled in) | Required by `electron/licenseManager.ts` for direct Polar calls |
-| `cuedeck-dj-academy` **GitHub Actions Variables** | `POLAR_LICENSE_BENEFIT_ID` | **Public** (compiled in) | **Note:** named `POLAR_LICENSE_BENEFIT_ID` in desktop CI (vs `POLAR_BENEFIT_ID` in Worker) |
-| `cuedeck-dj-academy` **GitHub Actions Variables** | `CUEDECK_PURCHASE_URL` | **Public** (compiled in) | Default `https://cuedeck.app/#pricing` |
-| `cuedeck-dj-academy` **GitHub Actions Variables** | `CUEDECK_PORTAL_URL` | **Public** (compiled in) | Default `https://polar.sh/purchases` |
-| `cuedeck-dj-academy` **GitHub Actions Secrets** (macOS) | `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` | **Secret** | Section 3 (Apple Developer notarization) |
-| `cuedeck-dj-academy` **GitHub Actions Secrets** (Windows) | `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | **Secret** | Section 4 (Azure Artifact Signing) |
-
-> **Why zero Polar tokens live in the desktop app:** `scripts/build-electron.mjs` explicitly forbids `POLAR_ACCESS_TOKEN`, `polar_oat_*`, and `sk-ant-*` in `dist-electron/`. The desktop app calls Polar's **unauthenticated public customer-portal endpoints** (`POST /v1/customer-portal/license-keys/{activate,validate,deactivate}` with `Polar-Version: 2026-10`).
+| `YOUR_DOMAIN` | Phase 1 (Cloudflare Registrar) | Public | `e.g. cuedeck.app` |
+| `SUPPORT_EMAIL` | Phase 1 (Cloudflare Email Routing) | Public | `e.g. support@cuedeck.app` |
+| `POLAR_ORG_SLUG` | Phase 2.1 (Polar Org Slug) | Public | `e.g. cuedeck` |
+| `POLAR_ORGANIZATION_ID` | Phase 2.1 (Polar Settings → General) | Public ID / Worker Secret | `uuid...` |
+| `POLAR_BENEFIT_ID` | Phase 2.3 (License Keys Benefit UUID) | Public ID / Worker Secret | `uuid...` |
+| `VITE_POLAR_CHECKOUT_URL` | Phase 2.4 (Founding 100 Checkout Link) | Public (Frontend) | `https://buy.polar.sh/polar_cl_...` |
+| `VITE_POLAR_PORTAL_URL` | Phase 2.1 (`https://polar.sh/<slug>/portal`) | Public (Frontend) | `https://polar.sh/cuedeck/portal` |
+| `POLAR_ACCESS_TOKEN` | Phase 2.5 (OAT with `license_keys:write`) | **SECRET (Worker only!)** | `polar_oat_...` |
+| `POLAR_TEST_KEY` | Phase 2.6 (Internal test license key) | Private test key | `CUEDECK-...` |
+| `R2_ACCOUNT_ID` | Phase 4.2 (Cloudflare R2 Overview) | **SECRET (Worker)** | `32-char hex` |
+| `R2_ACCESS_KEY_ID` | Phase 4.2 (R2 Object Read Only token) | **SECRET (Worker)** | `...` |
+| `R2_SECRET_ACCESS_KEY` | Phase 4.2 (R2 Object Read Only token) | **SECRET (Worker)** | `...` |
 
 ---
 
-## 1. Polar.sh Setup (Canada)
+## Phase 1 — Buy Domain & Set Up Free Support Email on Cloudflare (~10 min)
 
-### 1.1 Account, KYC & Payouts
-- [ ] Create your organization at [polar.sh](https://polar.sh) (e.g., slug `cuedeck`).
-- [ ] Complete identity/KYC verification as an **Individual / Sole Proprietor in Canada** (government ID + payout verification via Stripe Express inside Polar).
-- [ ] Connect your payout bank account:
-  - Standard **CAD bank account** works directly (automatic FX conversion), *or*
-  - **USD account** (e.g., Wise Business/Personal USD details or a Canadian USD account) if you want to minimize USD→CAD conversion spreads.
-- [ ] **Fee tier planning:**
-  - Stay on **Starter** (`$0/mo`, `5% + $0.50` per sale; `+1.5%` on non-US cards) during launch.
-  - Upgrade to **Pro** (`$20/mo`, `3.8% + $0.40`) once monthly gross volume crosses roughly **`~$1,380 USD/mo`**.
-- [ ] **Canadian tax note:** Polar acts as **Merchant of Record** and handles global GST/HST/VAT/US sales tax collection and remittance on every checkout. Export monthly payout statements from Polar for your Canadian sole-proprietor income tax filing (`T2125`).
+Doing the domain first lets you enter your real website URL and `support@<YOUR_DOMAIN>` inside Polar right away, and avoids DNS/nameserver friction because Cloudflare Registrar automatically activates Cloudflare DNS.
 
-### 1.2 Create the Shared License Keys Benefit
-- [ ] Go to **Benefits → New Benefit → License Keys**.
-- [ ] Description: `CueDeck Desktop v3.x License`
-- [ ] Key prefix: `CUEDECK-` (recommended)
-- [ ] **Limit activations:** **`2`** (studio desktop + gig laptop)
-- [ ] **Enable customer self-service deactivation:** **ON** (lets buyers unlink an old laptop from `https://polar.sh/purchases` or directly inside CueDeck Settings).
-- [ ] **Expiration:** **Never** (one-time license).
-- [ ] Save and record:
-  - `Organization ID` (UUID from Settings)
-  - `Benefit ID` (UUID of this License Keys benefit)
+### 1.1 Buy Your Domain via Cloudflare Registrar (Wholesale Cost, Free WHOIS Privacy)
+1. Log in to [dash.cloudflare.com](https://dash.cloudflare.com) (the Free account tier covers Workers, R2 free allowance, DNS, SSL, and Email Routing).
+2. In the left sidebar, go to **Domain Registration → Register Domains**.
+3. Search for a clean CueDeck domain name. Strong choices supported directly by Cloudflare Registrar (400+ TLDs including `.app`, `.com`, `.ca`, `.studio`, `.dev`):
+   - **Top pick for desktop software:** `cuedeck.app` *(note: `.app` enforces HTTPS globally in all browsers — great for trust)*
+   - **Clean alternatives if taken:** `getcuedeck.com`, `cuedeckdj.com`, `cuedeck.studio`, `cuedeck.ca`, `trycuedeck.com`
+   - *Tip:* Stick to a TLD available directly inside Cloudflare Registrar so DNS, SSL, Workers Custom Domains, and Email Routing all work in 1 click with zero external nameserver changes.
+4. Click **Purchase**, fill in your ICANN registrant details (Cloudflare redacts personal details from public WHOIS for free by default), keep **Auto-renew ON**, and complete checkout.
+5. Verify your email address if ICANN sends a registrant verification link.
+6. Confirm `<YOUR_DOMAIN>` now shows **Active** under **Account Home → Websites / Domains**.
 
-### 1.3 Create Products (Founding 100 & Standard)
-- [ ] **Product 1 — Founding 100 (Live at Launch):**
-  - Name: `CueDeck Desktop — Founding 100`
-  - Pricing: **One-time `$49 USD`**
-  - Cap / track quantity: **100 sales**
-  - Attached Benefit: the **shared** `CueDeck Desktop v3.x License` benefit above.
-  - Confirmation / receipt message: include the Download Portal link (`https://<your-domain>/download`), the customer portal URL (`https://polar.sh/purchases`), and a brief note on closing Serato/rekordbox before USB MIDI detection (+ first-launch OS steps while bootstrap builds are unsigned).
-  - Copy its hosted Checkout Link URL → save for `VITE_POLAR_CHECKOUT_URL`.
-- [ ] **Product 2 — Standard (Hidden until Founding 100 Closes):**
-  - Name: `CueDeck Desktop — Standard`
-  - Pricing: **One-time `$99 USD`**
-  - Attached Benefit: **exact same** `CueDeck Desktop v3.x License` benefit (so Worker & desktop app accept keys from both tiers with zero code changes).
-  - Leave archived/unlisted until Founding 100 hits 100 sales.
+### 1.2 Set Up Free `support@<YOUR_DOMAIN>` Email Forwarding (~3 min)
+Polar requires a public support email on customer receipts and disputes. Forwarding `support@<YOUR_DOMAIN>` to your personal Gmail/inbox via Cloudflare Email Routing is completely free.
 
-### 1.4 Generate Organization Access Token (Worker Only)
-- [ ] Go to **Settings → Developers → Tokens → Create Token** (organization-scoped, license validation read/validate permission).
-- [ ] Store securely in your password manager — **never** paste into Git or `cuedeck-dj-academy`.
-- [ ] How validation behaves in `cuedeck-web/worker/polar.ts`:
-  - With `POLAR_ACCESS_TOKEN` set → calls `POST https://api.polar.sh/v1/license-keys/validate` with `Authorization: Bearer <token>` and `Polar-Version: 2026-10`.
-  - Without `POLAR_ACCESS_TOKEN` → falls back to `POST https://api.polar.sh/v1/customer-portal/license-keys/validate`.
-
-### 1.5 Wire Public Polar IDs into Desktop CI (`cuedeck-dj-academy`)
-- [ ] Open `Tushar-Pingle/cuedeck-dj-academy → Settings → Secrets and variables → Actions → Variables` (**Variables**, not Secrets — these are public IDs baked into the main process bundle).
-- [ ] Add:
-  - `POLAR_ORGANIZATION_ID` = `<your Polar org UUID>`
-  - `POLAR_LICENSE_BENEFIT_ID` = `<your shared License Keys benefit UUID>`
-  - `CUEDECK_PURCHASE_URL` = `https://<your-domain>/#pricing`
-  - `CUEDECK_PORTAL_URL` = `https://polar.sh/purchases`
-  - *(Optional)* `POLAR_LICENSE_API_BASE` = `https://api.polar.sh/v1/customer-portal/license-keys`
-- [ ] **Important:** `electron/licenseManager.ts` requires `POLAR_ORGANIZATION_ID` for direct `polar.sh` activation. After setting these variables, tag a new release (e.g. `v3.1.2` via `gh api`, see Section 2.6) or re-run `.github/workflows/build-desktop.yml` so production installers bake them in.
-
-### 1.6 Create a Test License Key
-- [ ] Create a 100%-off internal test discount code (limit 1–2 uses) or generate a test key directly under **Benefits → License Keys** for Section 2.5 smoke testing.
+1. In Cloudflare Dashboard, go to **Compute → Email Service → Email Routing** *(or open your domain → **Email → Email Routing**)*.
+2. Click **Onboard Domain** → select `<YOUR_DOMAIN>` → click **Done** (Cloudflare automatically adds the MX, SPF, and DKIM DNS records).
+3. Go to **Destination Addresses** → add your personal email (e.g., `you@gmail.com`) → open your inbox and click **Verify email address**.
+4. Go to **Routing Rules → Create routing rule**:
+   - **Email pattern:** `support` (creates `support@<YOUR_DOMAIN>`)
+   - **Action:** `Send to an email`
+   - **Destination:** your verified personal email
+   - Click **Save**.
+5. Quick test: email `support@<YOUR_DOMAIN>` from another address and verify it arrives in your inbox.
 
 ---
 
-## 2. Cloudflare Workers & Private R2 Setup
+## Phase 2 — Polar.sh Setup from Canada (~15 min)
 
-### 2.1 Create Private R2 Bucket & Verify Public Access Is Disabled
-- [ ] Log in to Cloudflare from `cuedeck-web`:
-  ```bash
-  npx wrangler login
-  ```
-- [ ] Create the private bucket matching `wrangler.toml`:
-  ```bash
-  npx wrangler r2 bucket create cuedeck-installers
-  ```
-- [ ] **Mandatory Security Check:** In **Cloudflare Dashboard → R2 → `cuedeck-installers` → Settings**:
-  - Confirm **`r2.dev` Public Development URL** is **Disabled**.
-  - Confirm **Public Custom Domains** list is **empty**.
+### 2.1 Create Organization & Record Public IDs
+1. Sign up / log in at [polar.sh](https://polar.sh) and create an organization (e.g., name `CueDeck`, slug `cuedeck`).
+2. Under **Settings → General**:
+   - Set **Website** to `https://<YOUR_DOMAIN>`
+   - Set **Support Email** to `support@<YOUR_DOMAIN>`
+   - Copy **Organization ID** (UUID) → save as `POLAR_ORGANIZATION_ID`.
+   - Record your hosted Customer Portal URL:
+     ```text
+     https://polar.sh/<POLAR_ORG_SLUG>/portal
+     ```
+     *(Customers enter their checkout email, receive a 6-digit code, and manage receipts, license keys, and device activations themselves.)*
 
-### 2.2 Create Scoped R2 S3 API Token
-- [ ] Go to **Cloudflare Dashboard → R2 → Manage R2 API Tokens → Create API Token**.
-- [ ] Permission: **Object Read Only**
-- [ ] Specify bucket: **`cuedeck-installers`** only (least privilege).
-- [ ] Record securely:
-  - `R2_ACCOUNT_ID` (Cloudflare Account ID from R2 overview)
-  - `R2_ACCESS_KEY_ID`
-  - `R2_SECRET_ACCESS_KEY`
+### 2.2 Canada KYC & Bank Payout Account (Stripe Connect Express)
+1. Go to **Finance → Payout accounts** → click **Connect / Create Payout Account**.
+2. Complete Stripe Connect Express onboarding as an **Individual / Sole Proprietor in Canada** (or Canadian business if incorporated) using your Canadian photo ID.
+3. Link your Canadian bank account:
+   - **Standard Canadian CAD chequing account:** works directly via EFT (Stripe auto-converts USD → CAD).
+   - **Optional FX tip:** A **Wise USD** account or compatible Canadian USD account reduces USD → CAD conversion spreads once volume grows.
+4. **Pricing tier:** Stay on **Starter** (`$0/mo`, `5% + $0.50` per sale; `+1.5%` on non-US cards) at launch. Switch to **Pro** (`$20/mo`, `3.8% + $0.40`) only after crossing `~$1,380 USD/mo`.
+5. **Canadian tax reminder:** Polar handles *global sales tax / VAT / Canadian GST & HST* automatically as Merchant of Record. You still report net payout income on your Canadian income tax return (e.g., Form `T2125` for sole proprietors) using CSV exports from **Finance → Payouts**.
 
-### 2.3 Upload Release Installers from Private GitHub Releases
-`worker/platforms.ts` maps platform IDs to exact R2 object keys: `releases/v<VERSION>/<FILENAME>`.
+### 2.3 Create the Shared License Keys Benefit
+1. Go to **Catalog → Benefits → New Benefit → License Keys**.
+2. Fill in:
+   - **Description:** `CueDeck Desktop v3.x License`
+   - **Key Prefix:** `CUEDECK-`
+   - **Limit Activations:** `2` *(home studio desktop + gig laptop)*
+   - **Enable Customer Self-Service Deactivation:** **ON**
+   - **Expiration:** **Never** *(one-time lifetime v3.x license)*
+3. Click **Create**, open the benefit, and copy its UUID → save as `POLAR_BENEFIT_ID`.
 
-For current release **`v3.1.1`**:
+### 2.4 Create Products & Founding 100 Checkout Link
+1. **Product 1 — Founding 100 (Live at Launch):**
+   - Go to **Catalog → Products → New Product**.
+   - **Name:** `CueDeck Desktop — Founding 100`
+   - **Billing Type:** **One-time purchase**
+   - **Price:** **`$49 USD`**
+   - **Benefits:** Attach your shared **`CueDeck Desktop v3.x License`** benefit.
+   - **Confirmation / Receipt Message** (paste and replace `<YOUR_DOMAIN>` and `<POLAR_ORG_SLUG>`):
+     ```text
+     Welcome to CueDeck Founding 100!
+
+     1. Copy your CUEDECK-... license key from this receipt.
+     2. Download CueDeck Desktop (macOS, Windows, Linux): https://<YOUR_DOMAIN>/download
+     3. Open CueDeck and paste your key to unlock (up to 2 machines, 14-day offline gig mode).
+     4. Quick MIDI tip: Close Serato DJ / rekordbox before plugging in your USB controller so CueDeck claims MIDI cleanly.
+
+     Manage devices & invoices anytime: https://polar.sh/<POLAR_ORG_SLUG>/portal
+     Questions? Reply or email support@<YOUR_DOMAIN>
+     ```
+   - Save the product.
+2. **Create the Hosted Checkout Link for Founding 100:**
+   - Go to **Sales / Products → Checkout Links → Create Checkout Link**.
+   - Select **`CueDeck Desktop — Founding 100`**.
+   - **Success URL:** `https://<YOUR_DOMAIN>/download` *(sends buyers straight to the Download Portal right after payment!)*
+   - Allow discount codes: **ON** *(lets you run a 100%-off internal test or creator promo codes later)*.
+   - Click **Create** and copy the generated link (looks like `https://buy.polar.sh/polar_cl_...`) → save as `VITE_POLAR_CHECKOUT_URL`.
+3. **Product 2 — Standard (Hidden until Founding 100 Sells Out):**
+   - Create a second one-time product: **`CueDeck Desktop — Standard`** at **`$99 USD`**.
+   - Attach the **exact same** `CueDeck Desktop v3.x License` benefit so the Worker and desktop app accept keys from both products with zero code changes.
+   - Leave archived/unlisted until 100 Founding copies sell (then swap `VITE_POLAR_CHECKOUT_URL` and redeploy).
+
+### 2.5 Create Organization Access Token (For Cloudflare Worker Only)
+1. Go to **Settings → Developers → Tokens → Create Token** (Organization Access Token).
+2. Name: `cuedeck-web-download-worker`.
+3. **CRITICAL SCOPE:** Enable **`license_keys:write`** *(Polar's `POST /v1/license-keys/validate` requires `license_keys:write`; `license_keys:read` alone returns `403 Forbidden`)*.
+4. Copy the generated `polar_oat_...` token into your password manager → save as `POLAR_ACCESS_TOKEN`.
+
+### 2.6 Generate 1 Internal Test License Key
+- Option A (fastest): Go to **Sales → Discounts → Create Discount** (`100% off`, max redemptions `2`, code e.g. `FOUNDER-TEST`), run through your own checkout link with your email to verify the entire buyer experience + receipt email, and copy the real `CUEDECK-...` key it issues.
+- Option B: Open **Catalog → Benefits → CueDeck Desktop v3.x License → License Keys** and grant/inspect a test key directly.
+- Save this key as `POLAR_TEST_KEY`.
+
+---
+
+## Phase 3 — Kick Off Desktop Installer Build with Your Real Polar Org ID (~3 min active)
+
+> **Why do this BEFORE Cloudflare R2?**
+> The earlier `v3.1.1` installers were built before your Polar organization existed, so `POLAR_ORGANIZATION_ID` wasn't compiled into the desktop binary yet. Setting these 4 public GitHub Actions **Variables** now and triggering `build-desktop.yml` rebuilds all 5 `v3.1.1` installers **in the background (~5–7 min)** while you finish Phases 4 and 5!
+
+### 3.1 Set the 4 Public GitHub Actions Variables (`cuedeck-dj-academy`)
+Run in your terminal (replace the 4 placeholder values — these are **public** IDs, NOT secrets):
 
 ```bash
-# 1. Download all 5 installers from the private desktop repo release
-mkdir -p ./tmp-release
-gh release download v3.1.1 \
-  -R Tushar-Pingle/cuedeck-dj-academy \
-  -D ./tmp-release
+gh variable set POLAR_ORGANIZATION_ID    -R Tushar-Pingle/cuedeck-dj-academy --body "<POLAR_ORGANIZATION_ID>"
+gh variable set POLAR_LICENSE_BENEFIT_ID -R Tushar-Pingle/cuedeck-dj-academy --body "<POLAR_BENEFIT_ID>"
+gh variable set CUEDECK_PURCHASE_URL     -R Tushar-Pingle/cuedeck-dj-academy --body "https://<YOUR_DOMAIN>/#pricing"
+gh variable set CUEDECK_PORTAL_URL       -R Tushar-Pingle/cuedeck-dj-academy --body "https://polar.sh/<POLAR_ORG_SLUG>/portal"
 
-# 2. Verify all 5 files are present
+# Verify all 4 variables are saved (and confirm desktop repo is strictly private)
+gh variable list -R Tushar-Pingle/cuedeck-dj-academy
+gh repo view Tushar-Pingle/cuedeck-dj-academy --json isPrivate
+```
+
+*(Note the variable name difference: desktop CI uses `POLAR_LICENSE_BENEFIT_ID`, while the Cloudflare Worker uses `POLAR_BENEFIT_ID`.)*
+
+### 3.2 Trigger the Background Desktop Build (All 5 Installers)
+```bash
+gh workflow run build-desktop.yml -R Tushar-Pingle/cuedeck-dj-academy
+gh run list -R Tushar-Pingle/cuedeck-dj-academy -L 1
+```
+Leave it running in GitHub Actions and move straight to **Phase 4**!
+
+---
+
+## Phase 4 — Set Up Private R2, Worker Secrets & Deploy `cuedeck-web` (~12 min)
+
+Run all commands below from inside your local `cuedeck-web` repository folder.
+
+### 4.1 Log In to Wrangler & Create Private R2 Bucket
+```bash
+npx wrangler login
+npx wrangler r2 bucket create cuedeck-installers
+```
+
+**Mandatory Security Check (Cloudflare Dashboard):**
+1. Open **Cloudflare Dashboard → R2 Object Storage → `cuedeck-installers` → Settings**.
+2. Confirm **`r2.dev` Public Development URL** is **Disabled**.
+3. Confirm **Custom Domains** on the R2 bucket is **empty** (installers must ONLY be served via 5-minute presigned URLs after Polar key verification).
+
+### 4.2 Create Scoped R2 S3 API Token (Least Privilege)
+1. In **Cloudflare Dashboard → R2 Object Storage → Overview**, copy your **Account ID** → save as `R2_ACCOUNT_ID`.
+2. Click **Manage R2 API Tokens → Create API Token**:
+   - **Token Name:** `cuedeck-web-r2-presigner`
+   - **Permissions:** **`Object Read Only`**
+   - **Specify Bucket(s):** **`cuedeck-installers`** only
+   - Click **Create API Token**.
+3. Copy **Access Key ID** (`R2_ACCESS_KEY_ID`) and **Secret Access Key** (`R2_SECRET_ACCESS_KEY`) immediately into your password manager.
+
+### 4.3 Upload All 6 Worker Secrets to Cloudflare
+Run each command and paste the value from your scratchpad when prompted (**never commit these files or keys**):
+
+```bash
+npx wrangler secret put POLAR_ORGANIZATION_ID
+npx wrangler secret put POLAR_ACCESS_TOKEN
+npx wrangler secret put POLAR_BENEFIT_ID
+npx wrangler secret put R2_ACCOUNT_ID
+npx wrangler secret put R2_ACCESS_KEY_ID
+npx wrangler secret put R2_SECRET_ACCESS_KEY
+```
+
+*(Optional fallback: only needed if you ever disable S3 presigning — `npx wrangler secret put DOWNLOAD_SIGNING_SECRET` with a 32-char random string.)*
+
+### 4.4 Configure Public Frontend URLs & Deploy `cuedeck-web`
+Create a local, **gitignored** `.env.production` inside `cuedeck-web`:
+
+```bash
+cat <<'EOF' > .env.production
+VITE_POLAR_CHECKOUT_URL=https://buy.polar.sh/polar_cl_<YOUR_FOUNDING_100_ID>
+VITE_POLAR_PORTAL_URL=https://polar.sh/<POLAR_ORG_SLUG>/portal
+EOF
+```
+
+Verify `.env.production` is gitignored (`git status` must NOT list it), then run all gates and deploy:
+
+```bash
+git status --short
+npm run typecheck
+npm test
+npm run deploy
+```
+
+`npm run deploy` runs `vite build && wrangler deploy`, bundling your static site + images from `./dist` and deploying `worker/index.ts` globally on Cloudflare's edge.
+
+---
+
+## Phase 5 — Connect Your Cloudflare Registrar Custom Domain (~5 min)
+
+Because your domain is on Cloudflare Registrar, connecting it to `cuedeck-web` takes under 5 minutes with automatic DNS + SSL provisioning.
+
+### 5.1 Attach Apex Domain (`<YOUR_DOMAIN>`) to the Worker
+1. Open **Cloudflare Dashboard → Workers & Pages → `cuedeck-web`**.
+2. Open the **Domains** tab *(or **Settings → Domains & Routes**)*.
+3. Click **Add → Custom Domain**, enter `<YOUR_DOMAIN>` (e.g., `cuedeck.app`), and click **Add Custom Domain**.
+4. Cloudflare automatically creates the DNS record and provisions the Edge SSL certificate (usually active within 30–90 seconds).
+
+### 5.2 Redirect `www.<YOUR_DOMAIN>` → `<YOUR_DOMAIN>` (Canonical Apex)
+1. Add a proxied DNS record so `www` resolves to Cloudflare:
+   - Go to **Account Home → `<YOUR_DOMAIN>` → DNS → Records → Add record**.
+   - **Type:** `AAAA`, **Name:** `www`, **IPv6 address:** `100::`, **Proxy status:** **Proxied (Orange Cloud)** → **Save**.
+2. Create the 301 Redirect Rule:
+   - Go to **Rules → Overview → Create rule → Redirect Rule** (use the built-in template **"Redirect from WWW to root"**).
+   - **When incoming requests match:** Hostname equals `www.<YOUR_DOMAIN>`
+   - **Then:** Dynamic redirect to `concat("https://<YOUR_DOMAIN>", http.request.uri.path)` with **Status Code `301`** and **Preserve query string** checked → **Deploy**.
+
+### 5.3 Verify SSL/TLS & HTTPS Security
+1. Open **`<YOUR_DOMAIN>` → SSL/TLS → Overview** → confirm encryption mode is **Full (Strict)**.
+2. Open **SSL/TLS → Edge Certificates** → confirm **Always Use HTTPS** is **ON**.
+
+---
+
+## Phase 6 — Upload the Newly Built Desktop Installers to Private R2 (~5 min)
+
+By now, the GitHub Actions run you kicked off in **Phase 3** should be green!
+
+### 6.1 Check Build Status & Download All 5 Fresh `v3.1.1` Installers
+```bash
+# 1. Confirm the latest build-desktop.yml run finished with status "completed / success"
+gh run list -R Tushar-Pingle/cuedeck-dj-academy -L 3
+
+# 2. Download all 3 OS artifact bundles (replace <RUN_ID> with the green run's numeric ID)
+rm -rf ./tmp-release && mkdir -p ./tmp-release
+gh run download <RUN_ID> -R Tushar-Pingle/cuedeck-dj-academy -D ./tmp-release
+
+# 3. Flatten artifacts into ./tmp-release and verify all 5 exact filenames are present
+mv ./tmp-release/cuedeck-*/* ./tmp-release/
 ls -lh ./tmp-release
+```
 
-# 3. Upload each installer to its exact private R2 object key (--remote writes to production R2)
+Confirm these **5 exact filenames** exist inside `./tmp-release`:
+- `CueDeck-3.1.1-arm64.dmg`
+- `CueDeck-3.1.1-x64.dmg`
+- `CueDeck.Setup.3.1.1.exe`
+- `CueDeck.3.1.1.exe`
+- `CueDeck-3.1.1.AppImage`
+
+### 6.2 Upload All 5 Installers to Private R2 (`--remote`)
+```bash
 npx wrangler r2 object put cuedeck-installers/releases/v3.1.1/CueDeck-3.1.1-arm64.dmg --file ./tmp-release/CueDeck-3.1.1-arm64.dmg --remote
 npx wrangler r2 object put cuedeck-installers/releases/v3.1.1/CueDeck-3.1.1-x64.dmg   --file ./tmp-release/CueDeck-3.1.1-x64.dmg   --remote
 npx wrangler r2 object put cuedeck-installers/releases/v3.1.1/CueDeck.Setup.3.1.1.exe --file ./tmp-release/CueDeck.Setup.3.1.1.exe --remote
 npx wrangler r2 object put cuedeck-installers/releases/v3.1.1/CueDeck.3.1.1.exe       --file ./tmp-release/CueDeck.3.1.1.exe       --remote
 npx wrangler r2 object put cuedeck-installers/releases/v3.1.1/CueDeck-3.1.1.AppImage  --file ./tmp-release/CueDeck-3.1.1.AppImage  --remote
 
-# 4. Clean up temporary local installers
+# Optional: also refresh the private GitHub v3.1.1 Release assets so GitHub & R2 stay identical
+gh release upload v3.1.1 ./tmp-release/CueDeck-* ./tmp-release/CueDeck.* \
+  -R Tushar-Pingle/cuedeck-dj-academy --clobber
+
+# Clean up temporary local installers
 rm -rf ./tmp-release
 ```
 
-### 2.4 Set Worker Secrets & Deploy `cuedeck-web`
-- [ ] Upload all required secrets into Cloudflare Worker (**never** commit them):
-  ```bash
-  npx wrangler secret put POLAR_ORGANIZATION_ID
-  npx wrangler secret put POLAR_ACCESS_TOKEN
-  npx wrangler secret put POLAR_BENEFIT_ID
-  npx wrangler secret put R2_ACCOUNT_ID
-  npx wrangler secret put R2_ACCESS_KEY_ID
-  npx wrangler secret put R2_SECRET_ACCESS_KEY
-  # Optional fallback HMAC secret (min 16 random chars) for /api/download/file:
-  # npx wrangler secret put DOWNLOAD_SIGNING_SECRET
-  ```
-- [ ] Create local gitignored `.env.production` (or export in shell) with public frontend URLs:
-  ```bash
-  VITE_POLAR_CHECKOUT_URL=https://polar.sh/<your-org>/checkout/<founding-100-id>
-  VITE_POLAR_PORTAL_URL=https://polar.sh/purchases
-  ```
-- [ ] Run gates and deploy:
-  ```bash
-  npm run typecheck
-  npm test
-  npm run deploy
-  ```
-  *(Runs `vite build && wrangler deploy`, bundling static assets from `./dist` and Worker routes from `worker/index.ts`.)*
-- [ ] Attach custom domain in **Cloudflare Dashboard → Workers & Pages → `cuedeck-web` → Settings → Domains & Routes** (e.g., `cuedeck.app` and/or `www.cuedeck.app`) and confirm SSL/TLS mode is **Full (Strict)**.
+---
 
-### 2.5 End-to-End Smoke Test (`/api/download` + 5-Min Expiry)
-Replace `<DOMAIN>` and `<TEST_KEY>` with your real deployed domain and Polar test key:
+## Phase 7 — Complete Live End-to-End Smoke Test (~5 min)
 
+Replace `<YOUR_DOMAIN>` and `<POLAR_TEST_KEY>` with your live values and run every check below:
+
+### 7.1 Domain, Redirect, Health & API Checks
 ```bash
-# 1. Health check (expect 200, version "3.1.1")
-curl -sS https://<DOMAIN>/api/health
+# 1. Apex HTTPS loads (expect HTTP/2 200)
+curl -I -sS https://<YOUR_DOMAIN>/
 
-# 2. Invalid key rejection (expect 401)
-curl -i -sS -X POST https://<DOMAIN>/api/license/status \
+# 2. www redirects 301 to apex (expect 301 -> https://<YOUR_DOMAIN>/)
+curl -I -sS https://www.<YOUR_DOMAIN>/
+
+# 3. Worker health check (expect 200, {"ok":true,"service":"cuedeck-web","version":"3.1.1"})
+curl -sS https://<YOUR_DOMAIN>/api/health
+
+# 4. Invalid key rejected cleanly (expect HTTP 401)
+curl -i -sS -X POST https://<YOUR_DOMAIN>/api/license/status \
   -H "Content-Type: application/json" \
   -d '{"licenseKey":"INVALID-KEY-0000"}'
 
-# 3. Valid test key status (expect 200, all 5 platforms listed)
-curl -sS -X POST https://<DOMAIN>/api/license/status \
+# 5. Valid test key unlocks all 5 platforms (expect HTTP 200)
+curl -sS -X POST https://<YOUR_DOMAIN>/api/license/status \
   -H "Content-Type: application/json" \
-  -d '{"licenseKey":"<TEST_KEY>"}'
+  -d '{"licenseKey":"<POLAR_TEST_KEY>"}'
 
-# 4. Mint signed 5-minute R2 download URL (expect 200, expiresInSeconds: 300)
-curl -sS -X POST https://<DOMAIN>/api/download \
+# 6. Mint a 5-minute presigned R2 URL (expect HTTP 200, expiresInSeconds: 300)
+curl -sS -X POST https://<YOUR_DOMAIN>/api/download \
   -H "Content-Type: application/json" \
-  -d '{"licenseKey":"<TEST_KEY>","platform":"mac-arm64"}'
+  -d '{"licenseKey":"<POLAR_TEST_KEY>","platform":"mac-arm64"}'
 ```
 
-- [ ] Copy the returned `downloadUrl` (host must be `<accountId>.r2.cloudflarestorage.com` with `X-Amz-Expires=300`).
-- [ ] Immediately verify download headers (`200 OK` + `Content-Disposition: attachment; filename="CueDeck-3.1.1-arm64.dmg"`):
+### 7.2 Presigned R2 Expiry & Private Bucket Verification
+- [ ] Copy the returned `downloadUrl` (must use `<accountId>.r2.cloudflarestorage.com` with `X-Amz-Expires=300`).
+- [ ] Verify immediate download headers (`200 OK` + `Content-Disposition: attachment; filename="CueDeck-3.1.1-arm64.dmg"`):
   ```bash
   curl -I "<DOWNLOAD_URL>"
   ```
-- [ ] **Expiry test:** Wait **> 300 seconds (5 minutes + 10s)** and re-run `curl -I "<DOWNLOAD_URL>"` → confirm **`403 Forbidden`** (`Request has expired`).
-- [ ] **Browser UI check:** Open `https://<DOMAIN>/download`, unlock with `<TEST_KEY>`, verify the 5-minute countdown renders, and download the installer for your OS.
-- [ ] **Desktop round-trip:** Install CueDeck, activate `<TEST_KEY>`, verify unlock survives offline mode, then test two-step deactivation in Settings → **License & Devices** and confirm the activation slot frees up in Polar.
+- [ ] Wait **5 minutes + 10 seconds** and re-run `curl -I "<DOWNLOAD_URL>"` → confirm **`403 Forbidden`** (`Request has expired`).
 
-### 2.6 Publishing Future Desktop Releases (`vX.Y.Z`)
-- [ ] Per `ADR-008`, create remote desktop tags via GitHub API (not bare `git push`):
-  ```bash
-  gh api repos/Tushar-Pingle/cuedeck-dj-academy/git/refs \
-    -f ref=refs/tags/vX.Y.Z \
-    -f sha=$(git -C /path/to/cuedeck-dj-academy rev-parse HEAD)
-  ```
-- [ ] Wait for all 4 CI jobs (`macos-latest`, `windows-latest`, `ubuntu-latest`, `release`) to turn green.
-- [ ] Download & upload all 5 installers to `cuedeck-installers/releases/vX.Y.Z/<file>` (same commands as Section 2.3).
-- [ ] Bump version strings in `cuedeck-web`:
-  - `wrangler.toml` → `CUEDECK_RELEASE_VERSION = "X.Y.Z"`
-  - `worker/platforms.ts` → `DEFAULT_RELEASE_VERSION = 'X.Y.Z'`
-  - `src/data/siteData.ts` → `DEFAULT_RELEASE_VERSION = 'X.Y.Z'`
-- [ ] Run `npm run typecheck && npm test && npm run deploy` in `cuedeck-web`, then smoke-test `/api/health` and `/api/download`.
+### 7.3 Real Browser & Desktop Round-Trip
+- [ ] Open `https://<YOUR_DOMAIN>` in an incognito browser:
+  - Click through all 4 Hero app screens and all 5 Controller cards.
+  - Click **Get Founding 100 · $49** → confirm it opens your real Polar.sh `$49 USD` checkout page.
+  - Click **Manage License & Devices** in the footer → confirm it opens `https://polar.sh/<POLAR_ORG_SLUG>/portal`.
+- [ ] Open `https://<YOUR_DOMAIN>/download` directly (tests SPA routing):
+  - Enter `<POLAR_TEST_KEY>` → verify **License Verified · v3.1.1** unlocks all 5 OS cards.
+  - Click **Get Download Link** for your OS → verify the 5-minute countdown appears and the real binary downloads cleanly.
+- [ ] Install and launch the downloaded CueDeck Desktop app:
+  - Activate with `<POLAR_TEST_KEY>` → confirm app unlocks and survives offline mode (Wi-Fi off).
+  - Test two-step deactivation in CueDeck **Settings → License & Devices** (or in `https://polar.sh/<POLAR_ORG_SLUG>/portal`) and verify the activation slot frees up in Polar Dashboard.
+
+**Once all boxes above pass — you are LIVE and ready to accept real Founding 100 orders!**
 
 ---
 
-## 3. Apple Developer Program & macOS Notarization (`$99 USD/yr`)
+## Publishing Future Desktop Releases (`vX.Y.Z`)
 
-> **Phasing (`ADR-005`):** Bootstrap unsigned (`$0`) for close friends. Fund Apple Developer Program out of the **first 4–5 Founding Member sales**. Required for public scale because **macOS Sequoia (15+)** removed the *Right-Click → Open* Gatekeeper bypass for unsigned apps.
+When you ship a future update (e.g., `v3.2.0`):
+1. Bump `"version"` in `cuedeck-dj-academy/package.json`, commit, and push to `origin/main`.
+2. Per `ADR-008`, create the remote desktop tag via GitHub API (not bare `git push`):
+   ```bash
+   gh api repos/Tushar-Pingle/cuedeck-dj-academy/git/refs \
+     -f ref=refs/tags/vX.Y.Z \
+     -f sha=$(git -C /path/to/cuedeck-dj-academy rev-parse HEAD)
+   ```
+3. Wait for all 4 CI jobs (`macos-latest`, `windows-latest`, `ubuntu-latest`, `release`) to turn green.
+4. Download `vX.Y.Z` release assets (`gh release download vX.Y.Z -R Tushar-Pingle/cuedeck-dj-academy -D ./tmp-release`) and upload all 5 to `cuedeck-installers/releases/vX.Y.Z/<file>` with `--remote`.
+5. Bump version strings in `cuedeck-web` (3 places — `HeroSection.tsx` automatically follows `siteData.ts`):
+   - `wrangler.toml` → `CUEDECK_RELEASE_VERSION = "X.Y.Z"`
+   - `worker/platforms.ts` → `DEFAULT_RELEASE_VERSION = 'X.Y.Z'`
+   - `src/data/siteData.ts` → `DEFAULT_RELEASE_VERSION = 'X.Y.Z'`
+6. Run `npm run typecheck && npm test && npm run deploy` in `cuedeck-web`, then smoke-test `/api/health` and `/api/download`.
 
-### 3.1 Canada Individual Enrollment Checklist
-- [ ] Apple Account with **Two-Factor Authentication (2FA)** enabled.
-- [ ] Download the **Apple Developer** app on iPhone/iPad/Mac and apply as an **Individual** in **Canada**.
-- [ ] Have valid Canadian government-issued photo ID ready for identity verification.
-- [ ] Pay **$99 USD/yr** annual fee and wait for enrollment approval email (typically 24–48 hours).
-- [ ] Note your 10-character **Team ID** at `developer.apple.com/account → Membership details`.
+---
 
-### 3.2 Generate `Developer ID Application` Certificate (`.p12`)
-Run on a Mac (one-time setup):
-- [ ] Open **Keychain Access → Certificate Assistant → Request a Certificate From a Certificate Authority...**
-  - Enter your email, choose **Saved to disk**, save `CertificateSigningRequest.certSigningRequest`.
-- [ ] In **developer.apple.com → Certificates, Identifiers & Profiles → Certificates → +**:
-  - Choose **Developer ID Application** (for distribution outside the Mac App Store).
-  - Upload your `.certSigningRequest`, download `developerID_application.cer`.
-- [ ] Double-click `developerID_application.cer` to import it into your **login** keychain.
-- [ ] In Keychain Access → My Certificates, expand the certificate, select both the cert and private key → **Export 2 items...** as `Certificates.p12` with a strong export password.
-- [ ] Base64-encode the `.p12` (never commit the `.p12` or output text):
-  ```bash
-  base64 -i Certificates.p12 | pbcopy
-  ```
+## Post-Launch Code Signing Roadmap (Fund From First 4–5 Sales)
 
-### 3.3 Generate App-Specific Password
-- [ ] Visit [account.apple.com](https://account.apple.com) → **Sign-In and Security → App-Specific Passwords → Generate**.
-- [ ] Label it `cuedeck-github-notarize` and save the generated `xxxx-xxxx-xxxx-xxxx` password securely.
+> **Phasing (`ADR-005`):** Launch unsigned (`$0` upfront) for early adopters, then activate Apple & Microsoft code signing out of your first **4–5 Founding 100 sales**.
 
-### 3.4 Add GitHub Actions Secrets (`cuedeck-dj-academy`)
-In `Tushar-Pingle/cuedeck-dj-academy → Settings → Secrets and variables → Actions → Secrets`:
-- [ ] `CSC_LINK` — base64 string of `Certificates.p12`
-- [ ] `CSC_KEY_PASSWORD` — `.p12` export password
-- [ ] `APPLE_ID` — Apple Account email
-- [ ] `APPLE_APP_SPECIFIC_PASSWORD` — `xxxx-xxxx-xxxx-xxxx`
-- [ ] `APPLE_TEAM_ID` — 10-character Team ID
+### A. Apple Developer Program & macOS Notarization (`$99 USD/yr`)
+*Required for public scale because macOS Sequoia (15+) removed the Right-Click → Open bypass for unsigned apps.*
 
-### 3.5 Enable Signing & Notarization in Desktop Config
-When ready to activate signing in `cuedeck-dj-academy`:
-
-1. Create `build/entitlements.mac.plist`:
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-  <dict>
-    <key>com.apple.security.cs.allow-jit</key>
-    <true/>
-    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
-    <true/>
-    <key>com.apple.security.cs.disable-library-validation</key>
-    <true/>
-    <key>com.apple.security.device.audio-input</key>
-    <true/>
-  </dict>
-</plist>
-```
-
-2. Update the `mac:` block in `electron-builder.yml`:
-```yaml
-mac:
-  category: public.app-category.music
-  artifactName: ${productName}-${version}-${arch}.${ext}
-  hardenedRuntime: true
-  gatekeeperAssess: false
-  entitlements: build/entitlements.mac.plist
-  entitlementsInherit: build/entitlements.mac.plist
-  notarize: true
-  target:
-    - target: dmg
-      arch:
-        - arm64
-        - x64
-```
-
-3. Update `.github/workflows/build-desktop.yml`:
-   - Remove the unconditional `CSC_IDENTITY_AUTO_DISCOVERY: 'false'` on the `macos-latest` job (or gate it on whether `CSC_LINK` is empty).
-   - Pass the 5 Apple secrets to `npm run dist:mac`:
-     ```yaml
-     env:
-       CSC_LINK: ${{ secrets.CSC_LINK }}
-       CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
-       APPLE_ID: ${{ secrets.APPLE_ID }}
-       APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+1. **Enroll (Canada Individual):** Enable 2FA on your Apple Account → download the **Apple Developer** app → apply as an **Individual in Canada** with Canadian photo ID (`$99 USD/yr`). Note your 10-character **Team ID** under `developer.apple.com/account → Membership details`.
+2. **Generate `Developer ID Application` `.p12` (on a Mac):**
+   - **Keychain Access → Certificate Assistant → Request a Certificate From a Certificate Authority...** → save `.certSigningRequest`.
+   - Upload to `developer.apple.com → Certificates → + → Developer ID Application`, download `.cer`, double-click to import into **login** keychain.
+   - Select both certificate + private key → **Export 2 items...** as `Certificates.p12` with a strong password, then encode:
+     ```bash
+     base64 -i Certificates.p12 | pbcopy
      ```
+3. **Create App-Specific Password:** At [account.apple.com](https://account.apple.com) → **Sign-In and Security → App-Specific Passwords → Generate** (`cuedeck-github-notarize`).
+4. **Add 5 GitHub Actions Secrets** in `Tushar-Pingle/cuedeck-dj-academy`:
+   - `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`
+5. **Enable in Desktop Config:** Add `build/entitlements.mac.plist` (`allow-jit`, `allow-unsigned-executable-memory`, `disable-library-validation`, `device.audio-input`), set `hardenedRuntime: true` and `notarize: true` in `electron-builder.yml`, and pass the 5 secrets to `npm run dist:mac` in `.github/workflows/build-desktop.yml` (removing `CSC_IDENTITY_AUTO_DISCOVERY: 'false'` on `macos-latest`).
+6. **Verify signed `.dmg`:**
+   ```bash
+   codesign --verify --deep --strict --verbose=2 "/Volumes/CueDeck/CueDeck.app"
+   spctl --assess --type execute --verbose "/Volumes/CueDeck/CueDeck.app"
+   xcrun stapler validate "CueDeck-X.Y.Z-arm64.dmg"
+   ```
 
-### 3.6 Verify Signed & Notarized `.dmg` on macOS
-```bash
-# Attach DMG and verify signature + Gatekeeper + stapled notarization ticket
-codesign --verify --deep --strict --verbose=2 "/Volumes/CueDeck/CueDeck.app"
-spctl --assess --type execute --verbose "/Volumes/CueDeck/CueDeck.app"
-xcrun stapler validate "CueDeck-X.Y.Z-arm64.dmg"
-```
-Expected: `valid on disk`, `accepted (source=Notarized Developer ID)`, and `The validate action worked!`.
+### B. Microsoft Azure Artifact Signing (`$9.99 USD/mo`)
+*Available for Canadian self-employed individuals on Basic SKU (`$9.99 USD/mo`, 5,000 signatures/mo) — delivers instant Windows SmartScreen trust without an EV USB hardware token.*
 
----
-
-## 4. Microsoft Azure Artifact Signing (`$9.99 USD/mo`)
-
-> **Phasing (`ADR-005`):** Fund out of the **first 4–5 Founding Member sales**. Microsoft **Azure Artifact Signing** (formerly Trusted Signing) reached GA in 2026 for **US and Canadian self-employed individuals** on the **Basic tier (`$9.99 USD/mo`, 5,000 signatures/month)** — delivering instant Windows SmartScreen reputation without a costly EV hardware USB token.
-
-### 4.1 Canada Individual Identity Validation & Account Setup
-- [ ] Create/open a Pay-As-You-Go **Azure subscription** in your own name (Canada billing address).
-- [ ] Register the resource provider: **Subscriptions → Resource providers → `Microsoft.CodeSigning` → Register**.
-- [ ] Create an **Artifact Signing Account** (choose the **Basic** `$9.99/mo` SKU and nearest supported region, e.g. `East US` or `North Central US` — note the account endpoint URL, e.g. `https://eus.codesigning.azure.net/`).
-- [ ] Complete **Identity Validation → New Validation → Individual** (Canadian self-employed developer):
-  - Full legal name & Canadian residential address matching your ID.
-  - Complete government photo ID + mobile liveness verification via Microsoft's verification partner (typically completes within minutes to 2 business days).
-- [ ] Once status is **Completed**, create a **Certificate Profile**:
-  - Profile type: **Public Trust**
-  - Select your verified Individual identity.
-  - Record the exact **Certificate Profile Name**, **Artifact Signing Account Name**, **Endpoint URL**, and **Publisher CN** (displayed in the profile overview).
-
-### 4.2 Entra ID App Registration (Service Principal) for GitHub Actions
-- [ ] Go to **Microsoft Entra ID → App registrations → New registration** (e.g., `cuedeck-github-signing`).
-- [ ] Record:
-  - **Directory (tenant) ID** → `AZURE_TENANT_ID`
-  - **Application (client) ID** → `AZURE_CLIENT_ID`
-- [ ] Go to **Certificates & secrets → New client secret**, copy the secret **Value** immediately → `AZURE_CLIENT_SECRET` (set a calendar reminder to rotate before expiration!).
-- [ ] Open your **Artifact Signing Account → Access control (IAM) → Add role assignment**:
-  - Role: **`Artifact Signing Certificate Profile Signer`**
-  - Assign to: **`cuedeck-github-signing`** app registration.
-
-### 4.3 Add GitHub Actions Secrets (`cuedeck-dj-academy`)
-In `Tushar-Pingle/cuedeck-dj-academy → Settings → Secrets and variables → Actions → Secrets`:
-- [ ] `AZURE_TENANT_ID`
-- [ ] `AZURE_CLIENT_ID`
-- [ ] `AZURE_CLIENT_SECRET`
-
-### 4.4 Enable Windows Signing in Desktop Config
-`electron-builder` v25 supports Azure Artifact Signing natively via `win.azureSignOptions`:
-
-1. Update the `win:` block in `electron-builder.yml`:
-```yaml
-win:
-  target:
-    - nsis
-    - portable
-  azureSignOptions:
-    publisherName: "CN=<Your Verified Legal Name>"
-    endpoint: "https://<region>.codesigning.azure.net/"
-    certificateProfileName: "<your-profile-name>"
-    codeSigningAccountName: "<your-account-name>"
-```
-
-2. In `.github/workflows/build-desktop.yml`, pass the Azure credentials only to the `windows-latest` job when running `npm run dist:win`:
-```yaml
-env:
-  AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-  AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-  AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-```
-*(Alternative: keep `electron-builder` unsigned during build and sign `release/*.exe` post-build with `azure/artifact-signing-action@v1` before `actions/upload-artifact@v4` if you ever customize signing flags or sign extra helper binaries.)*
-
-### 4.5 Verify Signed Windows Installers
-On Windows PowerShell or Developer Command Prompt:
-```powershell
-Get-AuthenticodeSignature .\CueDeck.Setup.X.Y.Z.exe | Format-List Status, SignerCertificate
-signtool verify /pa /v .\CueDeck.Setup.X.Y.Z.exe
-```
-Expected: `Status : Valid` and `Successfully verified` with your verified publisher name and timestamp.
+1. **Azure Setup (Canada Individual):** Create a Pay-As-You-Go Azure subscription → register `Microsoft.CodeSigning` provider → create an **Artifact Signing Account** (Basic SKU, `East US` or `North Central US`).
+2. **Identity Validation & Certificate Profile:** Run **Identity Validation → New Validation → Individual** (Canadian residential address + photo ID + liveness check). Once **Completed**, create a **Public Trust** Certificate Profile and note your **Endpoint URL**, **Account Name**, **Certificate Profile Name**, and **Publisher CN**.
+3. **Entra ID Service Principal:** Create App Registration `cuedeck-github-signing`, note `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, create a Client Secret (`AZURE_CLIENT_SECRET`), and assign the **`Artifact Signing Certificate Profile Signer`** IAM role on your Artifact Signing Account.
+4. **Add 3 GitHub Actions Secrets** in `Tushar-Pingle/cuedeck-dj-academy`: `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`.
+5. **Enable in Desktop Config:** Add `win.azureSignOptions` (`publisherName`, `endpoint`, `certificateProfileName`, `codeSigningAccountName`) in `electron-builder.yml` and pass the 3 secrets to `npm run dist:win` on `windows-latest`.
+6. **Verify signed `.exe` (PowerShell):**
+   ```powershell
+   Get-AuthenticodeSignature .\CueDeck.Setup.X.Y.Z.exe | Format-List Status, SignerCertificate
+   signtool verify /pa /v .\CueDeck.Setup.X.Y.Z.exe
+   ```
 
 ---
 
-## 5. Pre-Launch Go / No-Go Master Checklist
+## Master Go / No-Go Launch Checklist
 
-### Polar.sh
-- [ ] Canada KYC approved & payout bank connected
-- [ ] Shared License Keys Benefit created (`limit_activations = 2`, self-service deactivation ON)
-- [ ] Founding 100 (`$49 USD one-time`, capped at 100) live; Standard (`$99 USD one-time`) ready & hidden
-- [ ] Polar receipt email links to `/download` and `https://polar.sh/purchases`
-
-### Cloudflare Workers & Private R2
-- [ ] Bucket `cuedeck-installers` created with `r2.dev` public URL **Disabled**
-- [ ] All 5 installers for `CUEDECK_RELEASE_VERSION` uploaded to `releases/v<ver>/<file>`
-- [ ] All 6 required Worker secrets set (`POLAR_ORGANIZATION_ID`, `POLAR_ACCESS_TOKEN`, `POLAR_BENEFIT_ID`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`)
-- [ ] Custom domain live with HTTPS Full (Strict)
-- [ ] Smoke test passed: valid key mints 300s URL (`200`), invalid key returns `401`, URL returns `403` after 5 minutes
-
-### Desktop CI (`cuedeck-dj-academy`)
-- [ ] Repo confirmed **private** (`gh repo view --json isPrivate`)
-- [ ] Public Polar GitHub Actions **Variables** set (`POLAR_ORGANIZATION_ID`, `POLAR_LICENSE_BENEFIT_ID`, `CUEDECK_PURCHASE_URL`, `CUEDECK_PORTAL_URL`)
-- [ ] Latest tagged release includes baked-in `POLAR_ORGANIZATION_ID` and passed all 4 CI jobs (`macos-latest`, `windows-latest`, `ubuntu-latest`, `release`)
-- [ ] Test key activates and deactivates cleanly inside the installed app
-
-### Website & Security Hygiene (`cuedeck-web`)
-- [ ] `VITE_POLAR_CHECKOUT_URL` points to the live `$49` Founding 100 checkout link
-- [ ] `npm run typecheck && npm test && npm run build && npx wrangler deploy --dry-run` all green
-- [ ] 30s browser mini-demo works on desktop keyboard + degrades gracefully without Web MIDI
-- [ ] Zero secrets in Git history, trademark-safe descriptive copy verified
-- [ ] First 4–5 sales earmarked to activate **Section 3 (Apple `$99/yr`)** and **Section 4 (Azure `$9.99/mo`)**
+- [ ] **Domain & Email:** `<YOUR_DOMAIN>` registered on Cloudflare Registrar, `www.<YOUR_DOMAIN>` 301 redirects to apex, SSL **Full (Strict)**, `support@<YOUR_DOMAIN>` forwarding tested
+- [ ] **Polar.sh:** Canada KYC submitted & payout bank linked; shared `CUEDECK-` License Keys benefit (`limit_activations = 2`, self-service deactivation ON); `$49` Founding 100 checkout link (`https://buy.polar.sh/polar_cl_...`) live; `$99` Standard hidden; OAT created with **`license_keys:write`** scope
+- [ ] **Cloudflare R2 & Worker:** Private `cuedeck-installers` bucket has `r2.dev` **Disabled**; all 5 rebuilt `v3.1.1` installers uploaded to `releases/v3.1.1/<file>`; all 6 Worker secrets set; `cuedeck-web` deployed with `.env.production`
+- [ ] **Desktop App (`cuedeck-dj-academy`):** Repo confirmed **private**; all 4 public GitHub Actions **Variables** set (`POLAR_ORGANIZATION_ID`, `POLAR_LICENSE_BENEFIT_ID`, `CUEDECK_PURCHASE_URL`, `CUEDECK_PORTAL_URL`); rebuilt `v3.1.1` desktop binary activates and deactivates cleanly with `<POLAR_TEST_KEY>`
+- [ ] **Live QA Verified:** Valid key mints 300s R2 link (`200`), invalid key returns `401`, signed R2 URL returns `403` after 5 minutes, zero secrets in Git, trademark-safe copy verified

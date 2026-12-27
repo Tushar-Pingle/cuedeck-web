@@ -117,6 +117,7 @@ export function createWorkerHandler(deps: WorkerDeps = {}) {
           displayKey: validation.displayKey,
           status: validation.status,
           activationsUsed: validation.activationsUsed,
+          activationsReported: validation.activationsReported,
           activationLimit: validation.activationLimit,
           expiresAt: validation.expiresAt,
           version,

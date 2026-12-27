@@ -1,12 +1,12 @@
 # CueDeck Web (`cuedeck-web`)
 
-Commercial website, scroll-choreographed 3D hardware showcase, embedded **30-second playable Web MIDI + keyboard Cue Highway mini-demo**, and **Cloudflare Workers + private R2** gated download portal for **CueDeck Desktop**.
+Commercial website, real **CueDeck Desktop** application showcase, 5-controller top-down hardware switcher, and **Cloudflare Workers + private R2** gated download portal for **CueDeck Desktop**.
 
 > Separate repository from the private desktop application source (`Tushar-Pingle/cuedeck-dj-academy`) per ADR-002.
 
 ## Stack
 
-- **Frontend:** React 18, Vite 6, TypeScript, Tailwind CSS, Three.js (`@react-three/fiber`, `@react-three/drei`), GSAP ScrollTrigger
+- **Frontend:** React 18, Vite 6, TypeScript, Tailwind CSS, GSAP ScrollTrigger
 - **Edge API & Hosting:** Cloudflare Workers (Static Assets + private R2 bucket binding `INSTALLERS_BUCKET`)
 - **Payments & Licensing:** Polar.sh (Merchant of Record & License Key validation)
 

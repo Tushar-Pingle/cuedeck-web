@@ -16,6 +16,7 @@ export type PolarValidationResult =
       displayKey: string;
       status: string;
       activationsUsed: number;
+      activationsReported: boolean;
       activationLimit: number;
       expiresAt: string | null;
       benefitId: string | null;
@@ -58,17 +59,17 @@ function extractDetail(data: unknown): string {
   return '';
 }
 
-function parseActivationsUsed(data: Record<string, unknown>): number {
+function parseActivationsInfo(data: Record<string, unknown>): {
+  used: number;
+  reported: boolean;
+} {
   if (typeof data.activations_count === 'number' && Number.isFinite(data.activations_count)) {
-    return Math.max(0, data.activations_count);
+    return { used: Math.max(0, data.activations_count), reported: true };
   }
   if (Array.isArray(data.activations)) {
-    return data.activations.length;
+    return { used: data.activations.length, reported: true };
   }
-  if (typeof data.usage === 'number' && Number.isFinite(data.usage)) {
-    return Math.max(0, data.usage);
-  }
-  return 0;
+  return { used: 0, reported: false };
 }
 
 export async function validatePolarLicenseKey(
@@ -243,11 +244,14 @@ export async function validatePolarLicenseKey(
       ? nestedKey.limit_activations
       : DEFAULT_ACTIVATION_LIMIT;
 
+  const activationsInfo = parseActivationsInfo(nestedKey);
+
   return {
     valid: true,
     displayKey: maskLicenseKey(key, nestedKey.display_key),
     status: statusRaw || 'granted',
-    activationsUsed: parseActivationsUsed(nestedKey),
+    activationsUsed: activationsInfo.used,
+    activationsReported: activationsInfo.reported,
     activationLimit,
     expiresAt,
     benefitId,

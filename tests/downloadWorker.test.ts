@@ -216,9 +216,52 @@ describe('Cloudflare Worker /api/download & /api/license/status', () => {
       createBaseEnv(),
     );
     expect(res.status).toBe(200);
-    const data = await res.json() as { valid: boolean; platforms: unknown[]; displayKey: string };
+    const data = await res.json() as {
+      valid: boolean;
+      platforms: unknown[];
+      displayKey: string;
+      activationsReported: boolean;
+    };
     expect(data.valid).toBe(true);
     expect(data.displayKey).toBe('CUED-****-1234');
+    expect(data.activationsReported).toBe(true);
     expect(data.platforms).toHaveLength(5);
+  });
+
+  it('sets activationsReported=false when Polar validate omits activations_count and rejects wrong benefit_id', async () => {
+    const worker = createWorkerHandler({
+      nowMs: () => FIXED_NOW_MS,
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({
+            status: 'granted',
+            display_key: 'CUEDECK-****-8888',
+            benefit_id: 'benefit_cuedeck_desktop',
+            limit_activations: 2,
+            usage: 0,
+          }),
+          { status: 200 },
+        ),
+    });
+
+    const okRes = await worker.fetch(
+      makePost('/api/license/status', { licenseKey: 'CUEDECK-TEST-8888' }),
+      createBaseEnv({ POLAR_BENEFIT_ID: 'benefit_cuedeck_desktop' }),
+    );
+    expect(okRes.status).toBe(200);
+    const okData = (await okRes.json()) as {
+      valid: boolean;
+      activationsReported: boolean;
+      activationLimit: number;
+    };
+    expect(okData.valid).toBe(true);
+    expect(okData.activationsReported).toBe(false);
+    expect(okData.activationLimit).toBe(2);
+
+    const mismatchRes = await worker.fetch(
+      makePost('/api/license/status', { licenseKey: 'CUEDECK-TEST-8888' }),
+      createBaseEnv({ POLAR_BENEFIT_ID: 'benefit_different_product' }),
+    );
+    expect(mismatchRes.status).toBe(403);
   });
 });

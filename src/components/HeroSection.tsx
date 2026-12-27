@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ArrowDown, ArrowRight } from 'lucide-react';
-import { HERO_APP_VIEWS, type HeroAppView } from '../data/siteData';
+import { DEFAULT_RELEASE_VERSION, HERO_APP_VIEWS, type HeroAppView } from '../data/siteData';
 
 interface HeroSectionProps {
   onExploreFeatures: () => void;
@@ -129,7 +129,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 {activeView.windowTitle}
               </span>
               <span className="hidden font-mono text-[10px] tracking-wider text-[#647082] sm:inline">
-                v3.1.1
+                v{DEFAULT_RELEASE_VERSION}
               </span>
             </div>
 
