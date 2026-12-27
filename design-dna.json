@@ -1,0 +1,86 @@
+{
+  "brand": "CueDeck",
+  "version": "3.0.0",
+  "target_audience": "18-40 aspiring and intermediate DJs using Pioneer DJ and Numark USB MIDI controllers",
+  "design_system": {
+    "color": {
+      "surface": {
+        "void": "#050608",
+        "obsidian": "#0B0D10",
+        "panel": "#12161D",
+        "elevated": "#171C25"
+      },
+      "border": {
+        "hairline": "rgba(255, 255, 255, 0.08)",
+        "strong": "rgba(255, 255, 255, 0.14)"
+      },
+      "ink": {
+        "primary": "#F5F7FA",
+        "secondary": "#98A4B3",
+        "muted": "#647082"
+      },
+      "cta": {
+        "primary_bg": "#F5F7FA",
+        "primary_ink": "#050608",
+        "secondary_bg": "rgba(255, 255, 255, 0.05)",
+        "secondary_ink": "#F5F7FA"
+      },
+      "signals": {
+        "deck_a_cyan": "#22D3EE",
+        "deck_b_amber": "#F59E0B",
+        "stem_vocals": "#38BDF8",
+        "stem_melody": "#F59E0B",
+        "stem_bass": "#F43F5E",
+        "stem_drums": "#10B981"
+      }
+    },
+    "typography": {
+      "font_families": {
+        "display": "Archivo, system-ui, sans-serif",
+        "body": "'DM Sans', system-ui, sans-serif",
+        "mono": "'IBM Plex Mono', ui-monospace, monospace"
+      },
+      "display_tracking": "-0.035em",
+      "mono_scope": "numeric telemetry, BPM, Camelot keys, Hz ranges, release versions, license keys only"
+    },
+    "shape": {
+      "radius_sm": "10px",
+      "radius_md": "16px",
+      "radius_lg": "24px",
+      "radius_pill": "9999px"
+    },
+    "motion": {
+      "personality": "Premium Studio Precision",
+      "easing_studio": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "easing_snap": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "duration_micro_ms": 150,
+      "duration_standard_ms": 280,
+      "duration_macro_ms": 540,
+      "overshoot_pct": 0
+    }
+  },
+  "design_style": {
+    "mood": "Late-night flagship studio instrument; tactile matte hardware authority",
+    "references": ["Algoriddim djay Pro 6", "TribeXR", "Apple Pro Hardware", "TypeUI Blackout"],
+    "imagery_strategy": "Real 2x Retina screenshots of CueDeck Desktop App framed in matte hardware bezels plus bespoke logo-free top-down studio hardware renders per controller",
+    "anti_patterns": [
+      "no procedural 3D controller models",
+      "no embedded arcade mini-demo",
+      "no gradient headline text",
+      "no pulsing status dots or headline biscuit pills",
+      "no glowing colored card borders",
+      "no em dashes in visible UI copy",
+      "no third-party manufacturer logos"
+    ]
+  },
+  "visual_effects": {
+    "performance_tier": "lightweight",
+    "webgl_enabled": false,
+    "surface_grain": true,
+    "scroll_choreography": "GSAP ScrollTrigger one-shot subtle reveals (<=22px travel, prefers-reduced-motion compliant)",
+    "interactive_states": [
+      "Hero real desktop app view switcher with cross-fade",
+      "Controller showcase switcher with matching studio top-down hardware renders"
+    ]
+  }
+}

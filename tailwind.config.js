@@ -4,14 +4,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        obsidian: '#050608',
-        booth: '#0A0C10',
-        chassis: '#101319',
-        elevated: '#161A22',
+        void: '#050608',
+        obsidian: '#0B0D10',
+        chassis: '#12161D',
+        elevated: '#171C25',
         ink: {
           primary: '#F5F7FA',
-          secondary: '#9CA3AF',
-          muted: '#6B7280',
+          secondary: '#98A4B3',
+          muted: '#647082',
         },
         cyan: {
           deck: '#22D3EE',

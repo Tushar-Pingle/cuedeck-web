@@ -10,9 +10,8 @@ export const Navbar: React.FC<NavbarProps> = ({ route, onNavigate }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = [
-    { label: 'How It Works', hash: '#showcase' },
+    { label: 'Features', hash: '#features' },
     { label: 'Controllers', hash: '#controllers' },
-    { label: 'Live Demo', hash: '#demo' },
     { label: 'Pricing', hash: '#pricing' },
   ];
 
@@ -33,8 +32,7 @@ export const Navbar: React.FC<NavbarProps> = ({ route, onNavigate }) => {
           }}
           className="group flex items-center gap-2.5 text-left focus:outline-none"
         >
-          {/* Minimal machined vinyl-platter emblem */}
-          <span className="relative flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-[#11151D] transition duration-200 group-hover:border-cyan-deck/60">
+          <span className="relative flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-[#12161D] transition duration-200 group-hover:border-cyan-deck/60">
             <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
               <circle cx="12" cy="12" r="8.5" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1.6" />
               <path
@@ -52,13 +50,13 @@ export const Navbar: React.FC<NavbarProps> = ({ route, onNavigate }) => {
           </span>
         </button>
 
-        <nav className="hidden items-center gap-6 md:flex" aria-label="Primary navigation">
+        <nav className="hidden items-center gap-7 md:flex" aria-label="Primary navigation">
           {navLinks.map((link) => (
             <button
               key={link.hash}
               type="button"
               onClick={() => handleLink(link.hash)}
-              className="text-[13.5px] font-medium text-zinc-400 transition-colors duration-150 hover:text-white"
+              className="text-[13.5px] font-medium text-[#98A4B3] transition-colors duration-150 hover:text-white"
             >
               {link.label}
             </button>
@@ -71,7 +69,7 @@ export const Navbar: React.FC<NavbarProps> = ({ route, onNavigate }) => {
               onNavigate('/download');
             }}
             className={`inline-flex items-center gap-1.5 text-[13.5px] font-medium transition-colors duration-150 ${
-              route === '/download' ? 'text-white' : 'text-zinc-400 hover:text-white'
+              route === '/download' ? 'text-white' : 'text-[#98A4B3] hover:text-white'
             }`}
           >
             <Download className="h-3.5 w-3.5" />

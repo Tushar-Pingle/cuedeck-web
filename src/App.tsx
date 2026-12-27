@@ -1,13 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BoothEditorial } from './components/BoothEditorial';
 import { ControllerSwitcher } from './components/ControllerSwitcher';
-import { CueHighwayDemo } from './components/CueHighwayDemo';
 import { DownloadPortal } from './components/DownloadPortal';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
 import { Navbar } from './components/Navbar';
 import { PricingSection } from './components/PricingSection';
-import { ScrollShowcase } from './components/ScrollShowcase';
+import { ProductFeatures } from './components/ProductFeatures';
 
 function normalizePath(pathname: string): string {
   return pathname.startsWith('/download') ? '/download' : '/';
@@ -99,13 +97,11 @@ export const App: React.FC = () => {
         ) : (
           <>
             <HeroSection
-              onJumpToDemo={() => navigate('/', '#demo')}
+              onExploreFeatures={() => navigate('/', '#features')}
               onJumpToPricing={() => navigate('/', '#pricing')}
             />
-            <BoothEditorial />
-            <ScrollShowcase />
+            <ProductFeatures />
             <ControllerSwitcher />
-            <CueHighwayDemo onJumpToPricing={() => navigate('/', '#pricing')} />
             <PricingSection onOpenDownload={() => navigate('/download')} />
           </>
         )}

@@ -1,77 +1,51 @@
-export interface ShowcaseChapter {
-  id: string;
-  index: string;
-  eyebrow: string;
-  title: string;
-  description: string;
-  metrics: Array<{ label: string; value: string; accent?: 'cyan' | 'amber' | 'green' }>;
-  progressRange: [number, number];
+export interface HeroAppView {
+  id: 'highway' | 'stems' | 'library' | 'coach';
+  tabLabel: string;
+  windowTitle: string;
+  image: string;
+  alt: string;
+  caption: string;
+  telemetry: string;
 }
 
-export const SHOWCASE_CHAPTERS: ShowcaseChapter[] = [
+export const HERO_APP_VIEWS: HeroAppView[] = [
   {
-    id: 'chapter-hardware',
-    index: '01',
-    eyebrow: 'USB MIDI Sync',
-    title: 'Your real controller, wired straight to the trainer.',
-    description:
-      'Plug in over USB and CueDeck locks onto your Pioneer DJ or Numark layout automatically. Every jog nudge, 14-bit pitch glide, EQ cut, and pad hit updates live on screen and pushes LED feedback straight back to your hardware.',
-    metrics: [
-      { label: 'PROFILES', value: '6 Built-In', accent: 'cyan' },
-      { label: 'LATENCY', value: 'Direct USB', accent: 'green' },
-      { label: 'PITCH', value: '14-Bit Precision', accent: 'amber' },
-    ],
-    progressRange: [0, 0.28],
+    id: 'highway',
+    tabLabel: 'Cue Highway',
+    windowTitle: 'CueDeck Studio · Live Cue Highway',
+    image: '/images/app/cuedeck-highway.webp',
+    alt: 'CueDeck Desktop running a live Bass-Swap guided lesson with scrolling RGB waveforms, beat-locked Cue Highway, and glowing Deck 2 SYNC guide',
+    caption: 'Beat-locked cues rain onto the hit line while your deck controls highlight in real time.',
+    telemetry: '126.0 BPM · 6A -> 10A · Δ 0.0 BPM',
   },
   {
-    id: 'chapter-highway',
-    index: '02',
-    eyebrow: 'Cue Highway',
-    title: 'Beat-locked falling cues built for real muscle memory.',
-    description:
-      'Stop scrubbing YouTube videos to guess when to swap the bassline. Color-coded cues rain onto a bar-locked strike line with prompts translated for your exact deck, whether you flip FX paddles on REV1 or trigger BEAT FX on FLX4.',
-    metrics: [
-      { label: 'LESSONS', value: '17 Guided', accent: 'cyan' },
-      { label: 'TIMING', value: 'PERFECT / GOOD', accent: 'amber' },
-      { label: 'CATALOG', value: '100 Tracks', accent: 'green' },
-    ],
-    progressRange: [0.28, 0.56],
+    id: 'stems',
+    tabLabel: '4-Stem Mode',
+    windowTitle: 'CueDeck Studio · Live 4-Stem Pad Mode',
+    image: '/images/app/cuedeck-stems.webp',
+    alt: 'CueDeck Desktop in STEMS pad mode showing VOCAL, MELODY, BASS, DRUMS toggles, Pad FX buttons, and live dimmed stem waveforms',
+    caption: 'Mute drums or float an acapella live from your pads with real-time stem waveform dimming.',
+    telemetry: 'NATIVE 4-STEM · VOC · MEL · BAS · DRM',
   },
   {
-    id: 'chapter-stems',
-    index: '03',
-    eyebrow: 'Offline 4-Stem Split',
-    title: 'Pull Vocals, Melody, Bass, and Drums straight off the deck.',
-    description:
-      'Kill the drums during a build or keep an acapella floating over your incoming drop, 100% offline. All 100 built-in tracks ship with studio-isolated stems, your own MP3 and WAV files separate with zero setup, and local neural separation is ready whenever you want it.',
-    metrics: [
-      { label: 'ISOLATION', value: '4 Live Layers', accent: 'cyan' },
-      { label: 'YOUR LIBRARY', value: 'MP3 & WAV Ready', accent: 'amber' },
-      { label: 'PRIVACY', value: '100% Offline', accent: 'green' },
-    ],
-    progressRange: [0.56, 0.8],
+    id: 'library',
+    tabLabel: 'Library (100)',
+    windowTitle: 'CueDeck Library · 100 Tracks & Serato Import',
+    image: '/images/app/cuedeck-library.webp',
+    alt: 'CueDeck Music Library displaying 100 built-in multi-genre tracks with BPM, Camelot keys, energy ratings, and Serato crate import tools',
+    caption: '100 multi-genre tracks built in, plus unlimited MP3/WAV folders, .m3u playlists, and Serato crates.',
+    telemetry: '10 GENRES · CAMELOT KEY ANALYSIS',
   },
   {
-    id: 'chapter-coach',
-    index: '04',
-    eyebrow: 'Harmonic Sets & AI Coach',
-    title: 'Camelot key ordering and mix feedback with zero monthly bill.',
-    description:
-      'Drop in any music folder or import Serato crates and .m3u playlists. CueDeck analyzes BPM and key to sequence clash-free Camelot progressions, paired with an optional Bring-Your-Own-Key Claude coach that breaks down your recorded transitions.',
-    metrics: [
-      { label: 'HARMONIC', value: 'Camelot Wheel', accent: 'cyan' },
-      { label: 'AI COACH', value: 'Optional BYOK', accent: 'green' },
-      { label: 'GIG MODE', value: '14 Days Offline', accent: 'amber' },
-    ],
-    progressRange: [0.8, 1],
+    id: 'coach',
+    tabLabel: 'AI Auto-Set',
+    windowTitle: 'CueDeck AI Coach · Harmonic Auto-Set Builder',
+    image: '/images/app/cuedeck-coach.webp',
+    alt: 'CueDeck AI DJ Coach and Auto-Set Builder displaying a generated 4-track harmonic Jersey Club blueprint with Camelot progression and 12 cue instructions',
+    caption: 'Generate clash-free Camelot progressions with custom 12-cue choreography and optional BYOK Claude coaching.',
+    telemetry: '5A -> 7A -> 8A -> 9A · OPTIONAL BYOK',
   },
 ];
-
-export interface ControllerZoneHint {
-  zone: 'jog' | 'pads' | 'fx' | 'eq';
-  label: string;
-  hint: string;
-}
 
 export interface ControllerSpec {
   id: 'ddj-flx4' | 'ddj-rev1' | 'ddj-flx6' | 'numark-mixtrack-fx' | 'numark-party-mix';
@@ -79,20 +53,16 @@ export interface ControllerSpec {
   fullName: string;
   manufacturer: string;
   supportedModels: string[];
+  image: string;
+  imageAlt: string;
   mappedControls: string;
   hardwareFeedback: string;
   padLayout: string;
-  padCount: 4 | 8;
   eqSpec: string;
-  hasMidEq: boolean;
   fxHardware: string;
-  hasPaddleFx: boolean;
-  pitchLayout: 'vertical-right' | 'battle-top' | 'long-throw' | 'compact';
-  hasMergeFx?: boolean;
   tempoStyle: string;
   usbStatus: string;
   hintPreview: string;
-  zoneHints: ControllerZoneHint[];
   setupNote: string;
   accent: 'cyan' | 'amber';
 }
@@ -104,24 +74,16 @@ export const CONTROLLER_SPECS: ControllerSpec[] = [
     fullName: 'Pioneer DJ DDJ-FLX4 / DDJ-400',
     manufacturer: 'Pioneer DJ',
     supportedModels: ['DDJ-FLX4', 'DDJ-400'],
+    image: '/images/controllers/ddj-flx4.webp',
+    imageAlt: 'Top-down studio hardware layout representing the compact 2-deck club layout with vertical pitch faders and 8 performance pads per deck',
     mappedControls: '150+ mapped controls · 14-bit pitch',
-    hardwareFeedback: 'LEDs + live channel VU meters',
+    hardwareFeedback: 'Deck LEDs + channel VU meters',
     padLayout: '8 pads per deck',
-    padCount: 8,
     eqSpec: '3-band EQ + Smart CFX',
-    hasMidEq: true,
     fxHardware: 'BEAT FX ON/OFF + Smart CFX',
-    hasPaddleFx: false,
-    pitchLayout: 'vertical-right',
     tempoStyle: 'Club-style vertical pitch faders',
     usbStatus: 'Plug & Play USB MIDI',
     hintPreview: 'Press BEAT FX ON (Deck 1)',
-    zoneHints: [
-      { zone: 'jog', label: 'Platter Nudge', hint: 'Nudge outer rim forward (+0.4%)' },
-      { zone: 'eq', label: 'Bass Swap', hint: 'Cut Deck 1 LOW to 9 o clock, bring Deck 2 LOW to 12' },
-      { zone: 'fx', label: 'Beat FX', hint: 'Press BEAT FX ON (Deck 1)' },
-      { zone: 'pads', label: 'Stems / Hot Cue', hint: 'Tap Pad 1 (HOT CUE) on downbeat 1' },
-    ],
     setupNote: 'Close rekordbox or Serato DJ Lite before connecting so CueDeck claims the USB MIDI port cleanly.',
     accent: 'cyan',
   },
@@ -131,24 +93,16 @@ export const CONTROLLER_SPECS: ControllerSpec[] = [
     fullName: 'Pioneer DJ DDJ-REV1',
     manufacturer: 'Pioneer DJ',
     supportedModels: ['DDJ-REV1'],
+    image: '/images/controllers/ddj-rev1.webp',
+    imageAlt: 'Top-down studio hardware layout representing the battle-style scratch controller with horizontal top pitch faders and dual center FX paddles',
     mappedControls: '190+ mapped controls · 82 hardware LEDs',
     hardwareFeedback: 'Full LED matrix + VU + Stems mode',
     padLayout: '8 pads per deck + Pad FX',
-    padCount: 8,
     eqSpec: '3-band EQ + Filter',
-    hasMidEq: true,
     fxHardware: 'Dual battle FX paddles',
-    hasPaddleFx: true,
-    pitchLayout: 'battle-top',
     tempoStyle: 'Horizontal top battle tempo faders',
     usbStatus: 'Flagship Full-Map MIDI',
     hintPreview: 'Flip LEFT FX Paddle ON',
-    zoneHints: [
-      { zone: 'jog', label: 'Scratch Platter', hint: 'Cue-release Deck 2 platter on bar 16' },
-      { zone: 'eq', label: '3-Band EQ', hint: 'Sweep Filter knob to 1 o clock before drop' },
-      { zone: 'fx', label: 'Battle Paddles', hint: 'Flip LEFT FX Paddle ON' },
-      { zone: 'pads', label: 'Stems Pad Mode', hint: 'Tap Pad 5 (VOC ECHO) to exit vocal cleanly' },
-    ],
     setupNote: 'Unlocks dedicated Stems pad mode (VOC ECHO, INST ECHO, INST BRK, DRM ECHO) and all 82 hardware LEDs out of the box.',
     accent: 'cyan',
   },
@@ -158,25 +112,16 @@ export const CONTROLLER_SPECS: ControllerSpec[] = [
     fullName: 'Pioneer DJ DDJ-FLX6 / FLX6-GT',
     manufacturer: 'Pioneer DJ',
     supportedModels: ['DDJ-FLX6', 'DDJ-FLX6-GT'],
+    image: '/images/controllers/ddj-flx6.webp',
+    imageAlt: 'Top-down studio hardware layout representing the wide full-size club jog controller with dedicated upper-corner FX rotary knobs',
     mappedControls: '160+ mapped controls · Decks 1 & 2',
-    hardwareFeedback: 'LEDs + live channel VU meters',
+    hardwareFeedback: 'Deck LEDs + channel VU meters',
     padLayout: '8 pads per deck',
-    padCount: 8,
     eqSpec: '3-band EQ + Filter',
-    hasMidEq: true,
     fxHardware: 'MERGE FX / BEAT FX',
-    hasPaddleFx: false,
-    pitchLayout: 'vertical-right',
-    hasMergeFx: true,
     tempoStyle: 'Full-size club jog wheels & pitch',
     usbStatus: 'Plug & Play USB MIDI',
     hintPreview: 'Press MERGE FX / BEAT FX ON (Deck 1)',
-    zoneHints: [
-      { zone: 'jog', label: 'Full-Size Jog', hint: 'Pitch-bend full-size jog rim into phase lock' },
-      { zone: 'eq', label: 'Channel Strip', hint: 'Trade MID & LOW curves across an 8-bar phrase' },
-      { zone: 'fx', label: 'Merge FX', hint: 'Press MERGE FX / BEAT FX ON (Deck 1)' },
-      { zone: 'pads', label: 'Performance Pads', hint: 'Trigger 4-bar Loop Pad while queuing Deck 2' },
-    ],
     setupNote: 'Verified dual-deck profile for Decks 1 and 2. Close other DJ apps if the OS MIDI port is occupied.',
     accent: 'cyan',
   },
@@ -186,24 +131,16 @@ export const CONTROLLER_SPECS: ControllerSpec[] = [
     fullName: 'Numark Mixtrack Pro FX / Platinum FX',
     manufacturer: 'Numark',
     supportedModels: ['Mixtrack Pro FX', 'Mixtrack Platinum FX'],
+    image: '/images/controllers/numark-mixtrack-fx.webp',
+    imageAlt: 'Top-down studio hardware layout representing the 2-deck controller with extra-long 100mm outer pitch faders and dual center toggle FX paddles',
     mappedControls: '115+ mapped controls · 14-bit pitch',
     hardwareFeedback: 'Deck LEDs + channel VU meters',
     padLayout: '8 pads per deck (shared bank)',
-    padCount: 8,
     eqSpec: '3-band EQ + Filter',
-    hasMidEq: true,
     fxHardware: 'Dual FX paddles (latch & momentary)',
-    hasPaddleFx: true,
-    pitchLayout: 'long-throw',
     tempoStyle: 'Long-throw 100mm pitch faders',
     usbStatus: 'Plug & Play USB MIDI',
     hintPreview: 'Flip LEFT FX Paddle ON',
-    zoneHints: [
-      { zone: 'jog', label: '6-Inch Capacitive Jog', hint: 'Match 124.0 BPM using 100mm pitch slider' },
-      { zone: 'eq', label: 'EQ & Filter', hint: 'Roll High-Pass Filter up into the breakdown' },
-      { zone: 'fx', label: 'FX Paddles', hint: 'Flip LEFT FX Paddle ON' },
-      { zone: 'pads', label: 'Shared Pad Bank', hint: 'Hold Auto-Loop Roll on beat 3 for tension' },
-    ],
     setupNote: 'Flip paddles up to latch FX or pull down for momentary echo throws during live transitions.',
     accent: 'amber',
   },
@@ -213,24 +150,16 @@ export const CONTROLLER_SPECS: ControllerSpec[] = [
     fullName: 'Numark Party Mix II / Live',
     manufacturer: 'Numark',
     supportedModels: ['Party Mix II', 'Party Mix Live', 'Party Mix'],
+    image: '/images/controllers/numark-party-mix.webp',
+    imageAlt: 'Top-down studio hardware layout representing the ultra-compact 2-deck beginner controller with 4 performance pads per deck and 2-band EQ',
     mappedControls: '70+ mapped controls · Plug & play',
     hardwareFeedback: 'Deck LED feedback',
     padLayout: '4 pads per deck',
-    padCount: 4,
     eqSpec: '2-band EQ + Filter',
-    hasMidEq: false,
     fxHardware: 'FX Pad Mode toggle',
-    hasPaddleFx: false,
-    pitchLayout: 'compact',
     tempoStyle: 'Compact beginner pitch faders',
     usbStatus: 'Plug & Play USB MIDI',
     hintPreview: 'Press FX Pad Mode ON (Deck 1)',
-    zoneHints: [
-      { zone: 'jog', label: 'Compact Jog', hint: 'Nudge jog wheel gently to align transient grid' },
-      { zone: 'eq', label: '2-Band EQ', hint: 'Swap BASS knob on the 16-bar phrase boundary' },
-      { zone: 'fx', label: 'Pad FX Mode', hint: 'Press FX Pad Mode ON (Deck 1)' },
-      { zone: 'pads', label: '4-Pad Bank', hint: 'Launch Hot Cue 1 right on the kick transient' },
-    ],
     setupNote: 'Lesson cues automatically adapt to 4-pad banks and 2-band EQ + Filter controls.',
     accent: 'amber',
   },
@@ -241,14 +170,13 @@ export interface StemLayerMeta {
   label: string;
   color: string;
   range: string;
-  elevation: number;
 }
 
 export const STEM_LAYERS: StemLayerMeta[] = [
-  { id: 'vocals', label: 'VOCALS', color: '#38BDF8', range: '280 Hz - 4.2 kHz', elevation: 2.85 },
-  { id: 'melody', label: 'MELODY', color: '#F59E0B', range: 'Harmonic Residual', elevation: 2.18 },
-  { id: 'bass', label: 'BASS', color: '#F43F5E', range: 'Sub < 175 Hz', elevation: 1.52 },
-  { id: 'drums', label: 'DRUMS', color: '#10B981', range: 'Kick & Percussion', elevation: 0.86 },
+  { id: 'vocals', label: 'VOCALS', color: '#38BDF8', range: '280 Hz - 4.2 kHz' },
+  { id: 'melody', label: 'MELODY', color: '#F59E0B', range: 'Harmonic Residual' },
+  { id: 'bass', label: 'BASS', color: '#F43F5E', range: 'Sub < 175 Hz' },
+  { id: 'drums', label: 'DRUMS', color: '#10B981', range: 'Kick & Percussion' },
 ];
 
 export const PRICING_FEATURES = [
@@ -270,7 +198,7 @@ export interface FaqItem {
 export const FAQ_ITEMS: FaqItem[] = [
   {
     q: 'Why is the AI Coach optional (Bring Your Own Key)?',
-    a: 'So you pay $49 once instead of a recurring monthly subscription. If you want live AI feedback on your transitions, drop your own Anthropic Claude API key into CueDeck Settings. Every core deck feature (falling cues, 100 tracks, 17 lessons, 4-stem separation, and Camelot auto-sets) runs 100% locally with no API key.',
+    a: 'So you pay $49 once instead of a recurring monthly subscription. If you want live AI feedback on your transitions, paste your own Anthropic Claude API key into CueDeck Settings. Every core deck feature (falling cues, 100 tracks, 17 lessons, 4-stem separation, and Camelot auto-sets) runs 100% locally with no API key.',
   },
   {
     q: 'Which operating systems and DJ controllers are supported?',

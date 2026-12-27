@@ -16,23 +16,23 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onOpenDownload }
   return (
     <section
       id="pricing"
-      className="scroll-mt-20 border-b border-white/[0.06] bg-[#080A0E] py-20 lg:py-28"
+      className="scroll-mt-20 border-b border-white/[0.06] bg-[#0B0D10] py-16 lg:py-20"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-semibold tracking-tight text-amber-deck">
             Founding 100 Launch Pricing
           </p>
-          <h2 className="mt-2 font-display text-3xl font-bold leading-[1.05] tracking-[-0.035em] text-[#F5F7FA] sm:text-4xl lg:text-5xl">
+          <h2 className="mt-2 font-display text-3xl font-bold leading-[1.05] tracking-[-0.035em] text-[#F5F7FA] sm:text-4xl lg:text-[2.75rem]">
             Pay once. Train offline forever.
           </h2>
-          <p className="mt-3 text-base text-zinc-400">
+          <p className="mt-2.5 text-base text-[#98A4B3]">
             Zero recurring subscriptions or cloud stem credits. Instant global checkout with
             automatic tax invoices and license delivery via Polar.sh.
           </p>
         </div>
 
-        <div className="mx-auto mt-12 grid max-w-6xl items-stretch gap-6 lg:grid-cols-12">
+        <div className="mx-auto mt-9 grid max-w-6xl items-stretch gap-6 lg:grid-cols-12">
           {/* Primary Founding 100 Flagship Card */}
           <div className="studio-surface-elevated flex flex-col justify-between rounded-3xl p-6 sm:p-9 lg:col-span-7">
             <div>
@@ -46,7 +46,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onOpenDownload }
                       $49
                     </span>
                     <span className="font-mono text-lg text-zinc-500 line-through">$99</span>
-                    <span className="font-mono text-xs uppercase tracking-wider text-zinc-400">
+                    <span className="font-mono text-xs uppercase tracking-wider text-[#98A4B3]">
                       USD one-time
                     </span>
                   </div>
@@ -109,8 +109,8 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onOpenDownload }
                   id="pricing-checkout-notice"
                   className="mt-4 rounded-2xl border border-amber-deck/35 bg-amber-deck/10 px-4 py-3 text-xs leading-relaxed text-amber-100"
                 >
-                  Founding 100 checkout is opening shortly. Try the 30-second live demo above or
-                  check back soon.
+                  Founding 100 checkout is opening shortly. Check back soon for instant Polar.sh
+                  license delivery.
                 </div>
               )}
 

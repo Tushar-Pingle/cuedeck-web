@@ -10,7 +10,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
     'https://polar.sh/purchases';
 
   return (
-    <footer className="bg-[#050608] py-14 text-zinc-400">
+    <footer className="bg-[#050608] py-14 text-[#98A4B3]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-8 border-b border-white/[0.08] pb-10 md:flex-row md:items-center">
           <div>
@@ -20,7 +20,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               onClick={() => onNavigate('/')}
               className="group flex items-center gap-2.5 text-[#F5F7FA] transition hover:opacity-85 focus:outline-none"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-[#101319]">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-[#12161D]">
                 <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
                   <circle cx="12" cy="12" r="8.5" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1.6" />
                   <path
@@ -35,19 +35,19 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               </span>
               <span className="font-display text-base font-bold tracking-[-0.03em]">CueDeck</span>
             </button>
-            <p className="mt-2.5 max-w-md text-xs leading-relaxed text-zinc-500">
+            <p className="mt-2.5 max-w-md text-xs leading-relaxed text-[#647082]">
               Interactive falling-cue AI DJ trainer for macOS, Windows, and Linux. Engineered in
               Canada.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-zinc-400">
+          <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-[#98A4B3]">
             <button
               type="button"
-              onClick={() => onNavigate('/', '#showcase')}
+              onClick={() => onNavigate('/', '#features')}
               className="transition hover:text-white"
             >
-              How It Works
+              Features
             </button>
             <button
               type="button"
@@ -55,13 +55,6 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               className="transition hover:text-white"
             >
               Controllers
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/', '#demo')}
-              className="transition hover:text-white"
-            >
-              Live Demo
             </button>
             <button
               type="button"
@@ -88,13 +81,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           </div>
         </div>
 
-        <div className="mt-7 flex flex-col gap-3 text-[11px] leading-relaxed text-zinc-600 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-7 flex flex-col gap-3 text-[11px] leading-relaxed text-[#647082] sm:flex-row sm:items-center sm:justify-between">
           <p>
             CueDeck is an independent training application and is not affiliated with or endorsed by
             AlphaTheta / Pioneer DJ, Serato, or inMusic / Numark. All product names and trademarks
             belong to their respective owners.
           </p>
-          <p className="shrink-0 font-mono text-zinc-500">© {new Date().getFullYear()} CueDeck</p>
+          <p className="shrink-0 font-mono text-[#647082]">© {new Date().getFullYear()} CueDeck</p>
         </div>
       </div>
     </footer>
