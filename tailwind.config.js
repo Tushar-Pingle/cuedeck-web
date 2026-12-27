@@ -4,9 +4,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        obsidian: '#07090D',
-        chassis: '#0E1218',
-        elevated: '#131923',
+        obsidian: '#050608',
+        booth: '#0A0C10',
+        chassis: '#101319',
+        elevated: '#161A22',
+        ink: {
+          primary: '#F5F7FA',
+          secondary: '#9CA3AF',
+          muted: '#6B7280',
+        },
         cyan: {
           deck: '#22D3EE',
         },
@@ -21,9 +27,9 @@ export default {
         },
       },
       fontFamily: {
-        display: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+        display: ['Archivo', 'system-ui', 'sans-serif'],
+        sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
     },
   },

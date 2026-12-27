@@ -1,42 +1,49 @@
-import React, { useRef } from 'react';
-import { ArrowRight, Play, ShieldCheck } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ArrowRight, Play } from 'lucide-react';
 import { ControllerScene } from './three/ControllerScene';
+import type { HeroPreviewMode } from './three/DJControllerModel';
 
 interface HeroSectionProps {
   onJumpToDemo: () => void;
   onJumpToPricing: () => void;
 }
 
+const PREVIEW_MODES: Array<{ id: HeroPreviewMode; label: string }> = [
+  { id: 'hardware', label: 'Hardware' },
+  { id: 'highway', label: 'Cue Highway' },
+  { id: 'stems', label: '4-Stem Split' },
+];
+
 export const HeroSection: React.FC<HeroSectionProps> = ({ onJumpToDemo, onJumpToPricing }) => {
   const heroProgressRef = useRef(0.1);
+  const [previewMode, setPreviewMode] = useState<HeroPreviewMode>('hardware');
 
   return (
-    <section className="relative overflow-hidden border-b border-slate-800/60 pt-10 pb-14 lg:pt-14 lg:pb-20">
-      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:px-8">
-        <div className="lg:col-span-6">
-          <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-cyan-deck">
-            CueDeck Desktop v3.1 · macOS · Windows · Linux
-          </p>
-
-          <h1 className="mt-4 font-display text-4xl font-bold leading-[1.06] tracking-tight text-slate-50 sm:text-5xl lg:text-[3.5rem]">
-            Master your DJ controller with real-time falling cues.
+    <section className="hero-atmosphere relative overflow-hidden pt-10 pb-14 sm:pt-14 lg:pt-16 lg:pb-20">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Monumental Centered Editorial Headline */}
+        <div className="mx-auto max-w-4xl text-center">
+          <h1 className="font-display text-[2.65rem] font-extrabold leading-[0.97] tracking-[-0.04em] text-[#F5F7FA] sm:text-[4.1rem] lg:text-[5.25rem]">
+            Learn real DJing
+            <br />
+            on your real decks.
           </h1>
 
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
-            Plug in over USB MIDI and practice beatmatching, EQ swaps, FX drops, and offline
-            4-stem mixing directly on your hardware. Compatible with Pioneer DJ DDJ-FLX4, DDJ-REV1,
-            DDJ-FLX6, and Numark controllers.
+          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-zinc-400 sm:mt-6 sm:text-lg">
+            Plug in over USB MIDI and train beatmatching, EQ swaps, and live 4-stem mixing with
+            beat-locked falling cues. Compatible with Pioneer DJ DDJ-FLX4, DDJ-REV1, DDJ-FLX6, and
+            Numark controllers.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3.5">
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3 sm:mt-8">
             <button
               id="hero-buy-btn"
               type="button"
               onClick={onJumpToPricing}
-              className="hardware-btn-primary inline-flex items-center gap-2.5 rounded-xl px-6 py-3.5 text-sm sm:text-base"
+              className="cta-primary inline-flex items-center gap-2.5 whitespace-nowrap rounded-full px-7 py-3.5 text-sm sm:text-[15px]"
             >
-              <span>Founding 100 — $49</span>
-              <span className="font-mono text-xs text-slate-900/65 line-through">$99</span>
+              <span>Founding 100 · $49</span>
+              <span className="font-mono text-xs text-zinc-500 line-through">$99</span>
               <ArrowRight className="h-4 w-4" />
             </button>
 
@@ -44,55 +51,92 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onJumpToDemo, onJumpTo
               id="hero-demo-btn"
               type="button"
               onClick={onJumpToDemo}
-              className="hardware-btn-secondary inline-flex items-center gap-2 rounded-xl px-5 py-3.5 text-sm font-medium sm:text-base"
+              className="cta-secondary inline-flex items-center gap-2 whitespace-nowrap rounded-full px-6 py-3.5 text-sm sm:text-[15px]"
             >
-              <Play className="h-4 w-4 text-amber-deck" />
-              Try 30s Live Demo
+              <Play className="h-3.5 w-3.5 fill-current text-cyan-deck" />
+              <span>Play 30s Live Demo</span>
             </button>
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-400">
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              One-time license · No subscription
-            </span>
-            <span className="font-mono text-slate-400">2 device activations</span>
-            <span className="font-mono text-slate-400">14-day offline gig mode</span>
-          </div>
+          <p className="mt-4 text-xs text-zinc-500 sm:text-[13px]">
+            macOS, Windows &amp; Linux · One-time license, no subscription · 14-day offline gig mode
+          </p>
         </div>
 
-        <div className="lg:col-span-6">
-          <div className="studio-panel relative aspect-[16/10] w-full overflow-hidden rounded-2xl p-1 sm:aspect-[16/10.5]">
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_24%_32%,rgba(34,211,238,0.12),transparent_48%),radial-gradient(circle_at_78%_68%,rgba(245,158,11,0.1),transparent_48%)]" />
-            <ControllerScene scrollProgressRef={heroProgressRef} compact />
-            <div className="glass-hud pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-between rounded-lg px-3 py-2 font-mono text-[10px] tracking-wider text-slate-300 sm:text-[11px]">
-              <span className="text-cyan-deck">DECK A · 124.0 BPM · 8A</span>
-              <span className="hidden text-slate-400 sm:inline">USB MIDI · 48kHz ENGINE</span>
-              <span className="text-amber-deck">DECK B · 124.0 BPM · 9A</span>
+        {/* Full-Bleed Unboxed Studio 3D Hardware Stage */}
+        <div className="relative mx-auto mt-6 max-w-6xl sm:mt-8">
+          <div className="relative h-[260px] w-full sm:h-[380px] lg:h-[460px]">
+            {/* Ambient stage floor glow beneath hardware */}
+            <div className="pointer-events-none absolute inset-x-10 bottom-4 h-24 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(34,211,238,0.16),rgba(245,158,11,0.1)_55%,transparent_75%)] blur-2xl" />
+
+            <ControllerScene
+              scrollProgressRef={heroProgressRef}
+              compact
+              previewMode={previewMode}
+            />
+
+            {/* Quiet studio deck telemetry anchors (desktop only) */}
+            <div className="pointer-events-none absolute bottom-12 left-2 hidden items-center gap-2 font-mono text-[11px] tracking-wider text-zinc-500 md:flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-cyan-deck" />
+              <span className="text-zinc-300">DECK A</span>
+              <span>124.0 BPM · 8A</span>
+            </div>
+            <div className="pointer-events-none absolute bottom-12 right-2 hidden items-center gap-2 font-mono text-[11px] tracking-wider text-zinc-500 md:flex">
+              <span>124.0 BPM · 9A</span>
+              <span className="text-zinc-300">DECK B</span>
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-deck" />
+            </div>
+
+            {/* Interactive Stage Mode Selector */}
+            <div className="absolute bottom-1 left-1/2 z-10 -translate-x-1/2">
+              <div
+                role="tablist"
+                aria-label="Hero 3D hardware view mode"
+                className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-[#0A0D12]/90 p-1 backdrop-blur-md"
+              >
+                {PREVIEW_MODES.map((mode) => {
+                  const active = previewMode === mode.id;
+                  return (
+                    <button
+                      key={mode.id}
+                      id={`hero-mode-${mode.id}`}
+                      role="tab"
+                      type="button"
+                      aria-selected={active}
+                      onClick={() => setPreviewMode(mode.id)}
+                      className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-150 ${
+                        active
+                          ? 'bg-white text-[#050608] shadow-sm'
+                          : 'text-zinc-400 hover:text-zinc-100'
+                      }`}
+                    >
+                      {mode.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Compact studio telemetry strip */}
-      <div className="mx-auto mt-12 max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-2 divide-y divide-slate-800/80 rounded-2xl border border-slate-800/80 bg-[#0B0F15]/80 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-          {[
-            { value: '100', label: 'Built-In Tracks', sub: '10 genres · studio 4-stems' },
-            { value: '17', label: 'Guided Lessons', sub: 'Incl. 2 live stem lessons' },
-            { value: '6', label: 'MIDI Profiles', sub: '+ Universal MIDI Learn' },
-            { value: '4-Stem', label: 'Offline Engine', sub: 'Vocals · Melody · Bass · Drums' },
-          ].map((item) => (
-            <div key={item.label} className="px-5 py-4">
-              <div className="font-mono text-2xl font-bold tabular-nums text-slate-50">
-                {item.value}
+        {/* Architectural Hardware Capability Strip (no boxed SaaS cards) */}
+        <div className="mx-auto mt-10 max-w-5xl border-t border-white/[0.08] pt-8 sm:mt-12">
+          <div className="grid grid-cols-2 gap-y-6 sm:grid-cols-4 sm:gap-x-8">
+            {[
+              { value: '100', label: 'Built-In Tracks', sub: '10 genres · studio 4-stems' },
+              { value: '17', label: 'Guided Lessons', sub: 'Incl. 2 live stem lessons' },
+              { value: '6', label: 'MIDI Profiles', sub: '+ Universal MIDI Learn' },
+              { value: '4-Stem', label: 'Offline Engine', sub: 'Vocals · Melody · Bass · Drums' },
+            ].map((item) => (
+              <div key={item.label} className="text-left">
+                <div className="font-display text-2xl font-bold tabular-nums tracking-tight text-[#F5F7FA] sm:text-3xl">
+                  {item.value}
+                </div>
+                <div className="mt-1 text-sm font-medium text-zinc-200">{item.label}</div>
+                <div className="mt-0.5 text-xs text-zinc-500">{item.sub}</div>
               </div>
-              <div className="mt-0.5 text-xs font-semibold uppercase tracking-wider text-slate-200">
-                {item.label}
-              </div>
-              <div className="mt-0.5 text-[11px] text-slate-400">{item.sub}</div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     </section>

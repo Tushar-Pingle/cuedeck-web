@@ -59,21 +59,21 @@ export const ScrollShowcase: React.FC = () => {
     <section
       id="showcase"
       ref={sectionRef}
-      className="relative scroll-mt-20 border-b border-slate-800/60 py-16 lg:py-24"
+      className="relative scroll-mt-20 border-b border-white/[0.06] bg-[#050608] py-20 lg:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div>
-          <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-amber-deck">
-            How CueDeck Works
+        <div className="max-w-2xl">
+          <p className="text-sm font-semibold tracking-tight text-amber-deck">
+            Interactive 3D breakdown
           </p>
-          <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl">
-            From USB plug-in to 4-stem separation.
+          <h2 className="mt-2 font-display text-3xl font-bold leading-[1.05] tracking-[-0.035em] text-[#F5F7FA] sm:text-4xl lg:text-5xl">
+            From USB plug-in to live 4-stem isolation.
           </h2>
         </div>
 
-        <div className="mt-10 grid items-start gap-8 lg:grid-cols-12">
-          {/* Left on desktop / below viewport on mobile: Scrolling narrative chapters */}
-          <div className="order-last flex flex-col gap-5 lg:order-first lg:col-span-5 lg:gap-6">
+        <div className="mt-12 grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Left on desktop: Open editorial chapter rail (no boxed SaaS cards) */}
+          <div className="order-last flex flex-col lg:order-first lg:col-span-5">
             {SHOWCASE_CHAPTERS.map((chapter, idx) => {
               const isActive = idx === activeIndex;
               return (
@@ -82,35 +82,35 @@ export const ScrollShowcase: React.FC = () => {
                   id={`showcase-chapter-${chapter.index}`}
                   type="button"
                   onClick={() => handleSelectChapter(idx)}
-                  className={`w-full rounded-2xl border p-6 text-left transition-all duration-300 lg:min-h-[240px] ${
+                  className={`group relative border-l-2 py-7 pl-6 text-left transition-all duration-300 lg:min-h-[250px] lg:py-8 lg:pl-7 ${
                     isActive
-                      ? 'border-cyan-deck/55 bg-[#111722] shadow-[0_18px_48px_-24px_rgba(34,211,238,0.4)]'
-                      : 'border-slate-800/80 bg-[#0B0F15]/75 opacity-75 hover:opacity-100'
+                      ? 'border-cyan-deck opacity-100'
+                      : 'border-white/10 opacity-45 hover:border-white/25 hover:opacity-80'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs font-semibold tracking-widest text-cyan-deck">
-                      {chapter.index} / {chapter.eyebrow}
-                    </span>
+                  <div className="flex items-center justify-between gap-4">
                     <span
-                      className={`h-2 w-2 rounded-full transition ${
-                        isActive ? 'bg-cyan-deck' : 'bg-slate-700'
+                      className={`text-xs font-semibold uppercase tracking-[0.14em] ${
+                        isActive ? 'text-cyan-deck' : 'text-zinc-400'
                       }`}
-                    />
+                    >
+                      {chapter.eyebrow}
+                    </span>
+                    <span className="font-mono text-[11px] text-zinc-600">{chapter.index}</span>
                   </div>
 
-                  <h3 className="mt-3 font-display text-xl font-semibold leading-snug text-slate-50 sm:text-2xl">
+                  <h3 className="mt-3 font-display text-2xl font-bold leading-[1.14] text-[#F5F7FA] sm:text-[1.65rem]">
                     {chapter.title}
                   </h3>
 
-                  <p className="mt-2.5 text-sm leading-relaxed text-slate-300">
+                  <p className="mt-3 text-sm leading-relaxed text-zinc-400 sm:text-[15px]">
                     {chapter.description}
                   </p>
 
-                  <div className="mt-5 grid grid-cols-3 gap-3 border-t border-slate-800/80 pt-4">
+                  <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3">
                     {chapter.metrics.map((m) => (
                       <div key={m.label}>
-                        <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                        <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
                           {m.label}
                         </div>
                         <div
@@ -132,51 +132,60 @@ export const ScrollShowcase: React.FC = () => {
             })}
           </div>
 
-          {/* Right on desktop / top on mobile: Sticky 3D Viewport */}
+          {/* Right on desktop / top on mobile: Sticky Studio 3D Theater */}
           <div className="order-first lg:sticky lg:top-24 lg:order-last lg:col-span-7">
-            <div className="studio-panel relative overflow-hidden rounded-2xl p-2">
-              <div className="relative h-[340px] w-full overflow-hidden rounded-xl bg-[#070A0F] sm:h-[460px] lg:h-[520px]">
+            <div className="studio-surface relative overflow-hidden rounded-3xl p-2">
+              <div className="relative h-[350px] w-full overflow-hidden rounded-[1.25rem] bg-[#07090D] sm:h-[480px] lg:h-[580px]">
+                <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_28%_65%,rgba(34,211,238,0.11),transparent_55%),radial-gradient(ellipse_at_72%_65%,rgba(245,158,11,0.09),transparent_55%)]" />
+
                 <ControllerScene
                   scrollProgressRef={scrollProgressRef}
                   activeChapter={activeIndex}
                   forceSchematic={forceSchematic}
                 />
 
-                {/* Top telemetry overlay with 2D/3D toggle */}
-                <div className="glass-hud pointer-events-none absolute left-3 right-3 top-3 flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 font-mono text-[11px]">
-                  <span className="truncate font-semibold text-slate-100">
-                    <span className="sm:hidden">
-                      {activeChapter.index} · {activeChapter.eyebrow.split(' · ')[0].split(' + ')[0]}
+                {/* Top minimal theater bar */}
+                <div className="pointer-events-none absolute left-4 right-4 top-4 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 rounded-full border border-white/10 bg-[#07090D]/80 px-3.5 py-1.5 backdrop-blur-md">
+                    <span className="font-mono text-[11px] font-semibold text-cyan-deck">
+                      {activeChapter.index}
                     </span>
-                    <span className="hidden sm:inline">
-                      {activeChapter.index} · {activeChapter.eyebrow}
+                    <span className="truncate text-xs font-medium text-zinc-100">
+                      {activeChapter.eyebrow}
                     </span>
-                  </span>
+                  </div>
+
                   <div className="flex shrink-0 items-center gap-2.5">
-                    <div className="hidden items-center gap-1.5 sm:flex">
+                    <div className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-[#07090D]/75 px-3 py-2 backdrop-blur-md sm:flex">
                       {SHOWCASE_CHAPTERS.map((c, i) => (
-                        <span
+                        <button
                           key={c.id}
-                          className={`h-1.5 rounded-full transition-all ${
-                            i === activeIndex ? 'w-5 bg-cyan-deck' : 'w-1.5 bg-slate-600'
+                          type="button"
+                          onClick={() => handleSelectChapter(i)}
+                          aria-label={`Jump to ${c.eyebrow}`}
+                          className={`pointer-events-auto h-1.5 rounded-full transition-all duration-200 ${
+                            i === activeIndex
+                              ? 'w-6 bg-white'
+                              : 'w-1.5 bg-zinc-600 hover:bg-zinc-400'
                           }`}
                         />
                       ))}
                     </div>
+
                     <button
                       id="showcase-view-toggle"
                       type="button"
                       onClick={() => setForceSchematic((v) => !v)}
-                      className="pointer-events-auto inline-flex items-center gap-1.5 rounded-md border border-slate-700/80 bg-[#0B1017]/90 px-2.5 py-1 font-mono text-[10px] font-semibold text-slate-200 transition hover:border-cyan-deck/60 hover:text-cyan-deck"
+                      className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0A0D13]/90 px-3.5 py-1.5 text-xs font-medium text-zinc-200 backdrop-blur-md transition hover:border-white/30 hover:text-white"
                     >
                       {forceSchematic ? (
                         <>
-                          <Box className="h-3 w-3 text-cyan-deck" />
+                          <Box className="h-3.5 w-3.5 text-cyan-deck" />
                           3D View
                         </>
                       ) : (
                         <>
-                          <Layers className="h-3 w-3 text-amber-deck" />
+                          <Layers className="h-3.5 w-3.5 text-amber-deck" />
                           2D Diagram
                         </>
                       )}
@@ -184,21 +193,24 @@ export const ScrollShowcase: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Stem Legend shown when exploded stems layer is active */}
+                {/* Exploded 4-Stem Legend */}
                 {activeIndex >= 2 && (
-                  <div className="glass-hud pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 rounded-lg px-3.5 py-2">
+                  <div className="pointer-events-none absolute bottom-4 left-4 right-4 grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-[#07090D]/88 px-3.5 py-2.5 backdrop-blur-md sm:grid-cols-4">
                     {STEM_LAYERS.map((stem) => (
-                      <span
-                        key={stem.id}
-                        className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-slate-100"
-                      >
+                      <div key={stem.id} className="flex items-center gap-2">
                         <span
-                          className="h-2 w-2 rounded-full"
+                          className="h-2 w-2 shrink-0 rounded-full"
                           style={{ backgroundColor: stem.color }}
                         />
-                        {stem.label}
-                        <span className="hidden text-slate-400 sm:inline">{stem.range}</span>
-                      </span>
+                        <div className="min-w-0">
+                          <div className="font-mono text-[10px] font-semibold tracking-wider text-zinc-100">
+                            {stem.label}
+                          </div>
+                          <div className="truncate font-mono text-[9px] text-zinc-500">
+                            {stem.range}
+                          </div>
+                        </div>
+                      </div>
                     ))}
                   </div>
                 )}

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { BoothEditorial } from './components/BoothEditorial';
 import { ControllerSwitcher } from './components/ControllerSwitcher';
 import { CueHighwayDemo } from './components/CueHighwayDemo';
 import { DownloadPortal } from './components/DownloadPortal';
@@ -45,13 +46,12 @@ export const App: React.FC = () => {
   useEffect(() => {
     document.title =
       route === '/download'
-        ? 'Download CueDeck Desktop — CueDeck'
-        : 'CueDeck — Interactive Falling-Cue AI DJ Trainer';
+        ? 'Download CueDeck Desktop · CueDeck'
+        : 'CueDeck · Interactive Falling-Cue AI DJ Trainer';
 
     if (route === '/' && pendingHashRef.current) {
       const hash = pendingHashRef.current;
       pendingHashRef.current = null;
-      // Double rAF + instant scroll ensures layout settles before landing on the exact section
       window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => {
           scrollToHash(hash, true);
@@ -60,31 +60,34 @@ export const App: React.FC = () => {
     }
   }, [route]);
 
-  const navigate = useCallback((path: string, hash?: string) => {
-    const target = normalizePath(path);
-    const nextUrl = `${target}${hash ?? ''}`;
-    if (window.location.pathname + window.location.hash !== nextUrl) {
-      window.history.pushState({}, '', nextUrl);
-    }
-
-    if (target !== route) {
-      pendingHashRef.current = hash ?? null;
-      setRoute(target);
-      if (!hash) {
-        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  const navigate = useCallback(
+    (path: string, hash?: string) => {
+      const target = normalizePath(path);
+      const nextUrl = `${target}${hash ?? ''}`;
+      if (window.location.pathname + window.location.hash !== nextUrl) {
+        window.history.pushState({}, '', nextUrl);
       }
-      return;
-    }
 
-    if (hash) {
-      scrollToHash(hash, false);
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, [route]);
+      if (target !== route) {
+        pendingHashRef.current = hash ?? null;
+        setRoute(target);
+        if (!hash) {
+          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        }
+        return;
+      }
+
+      if (hash) {
+        scrollToHash(hash, false);
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [route],
+  );
 
   return (
-    <div className="min-h-screen bg-[#07090D] text-[#EDF2F9]">
+    <div className="studio-grain min-h-screen bg-[#050608] text-[#F5F7FA]">
       <Navbar route={route} onNavigate={navigate} />
 
       <main>
@@ -99,6 +102,7 @@ export const App: React.FC = () => {
               onJumpToDemo={() => navigate('/', '#demo')}
               onJumpToPricing={() => navigate('/', '#pricing')}
             />
+            <BoothEditorial />
             <ScrollShowcase />
             <ControllerSwitcher />
             <CueHighwayDemo onJumpToPricing={() => navigate('/', '#pricing')} />
