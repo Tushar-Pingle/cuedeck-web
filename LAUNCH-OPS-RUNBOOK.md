@@ -69,6 +69,10 @@ Polar requires a public support email on customer receipts and disputes. Forward
 
 ## Phase 2 — Polar.sh Setup from Canada (~15 min)
 
+> **Order matters (checked Dec 2026):** Polar only approves the account once **Finance → Account** shows a product, a checkout link, ID verification, a payout account, a **reachable website** and a **verified support email**. Do Phases 4 and 5 first, then press **Submit for review**. Real payments stay off until Polar approves.
+>
+> **Domain verification (optional):** Polar gives a TXT record named `_polar-challenge.<YOUR_DOMAIN>`. Add it in Cloudflare DNS, press **Verify**, and leave the record in place, because Polar checks it again during reviews.
+
 ### 2.1 Create Organization & Record Public IDs
 1. Sign up / log in at [polar.sh](https://polar.sh) and create an organization (e.g., name `CueDeck`, slug `cuedeck`).
 2. Under **Settings → General**:
@@ -94,7 +98,8 @@ Polar requires a public support email on customer receipts and disputes. Forward
 1. Go to **Catalog → Benefits → New Benefit → License Keys**.
 2. Fill in:
    - **Description:** `CueDeck Desktop v3.x License`
-   - **Key Prefix:** `CUEDECK-`
+   - **Visibility:** **Visible** *(Hidden is the default, and it hides the key from customers)*
+   - **Key Prefix:** `CUEDECK` *(Polar adds the hyphen itself)*
    - **Limit Activations:** `2` *(home studio desktop + gig laptop)*
    - **Enable Customer Self-Service Deactivation:** **ON**
    - **Expiration:** **Never** *(one-time lifetime v3.x license)*

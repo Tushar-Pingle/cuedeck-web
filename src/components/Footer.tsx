@@ -1,14 +1,11 @@
 import React from 'react';
+import { POLAR_PORTAL_URL } from '../data/siteData';
 
 interface FooterProps {
   onNavigate: (path: string, hash?: string) => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
-  const portalUrl =
-    (import.meta.env.VITE_POLAR_PORTAL_URL as string | undefined)?.trim() ||
-    'https://polar.sh/purchases';
-
   return (
     <footer className="bg-[#050608] py-14 text-[#98A4B3]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -71,7 +68,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               Download
             </button>
             <a
-              href={portalUrl}
+              href={POLAR_PORTAL_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="transition hover:text-white"

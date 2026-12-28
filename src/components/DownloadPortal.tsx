@@ -15,6 +15,7 @@ import {
 import {
   DEFAULT_RELEASE_VERSION,
   DOWNLOAD_PLATFORMS,
+  POLAR_PORTAL_URL,
   type DownloadPlatformInfo,
 } from '../data/siteData';
 
@@ -71,9 +72,6 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome, onOp
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const { recommended, isMobile } = useMemo(() => detectDesktopRecommendation(), []);
-  const portalUrl =
-    (import.meta.env.VITE_POLAR_PORTAL_URL as string | undefined)?.trim() ||
-    'https://polar.sh/purchases';
 
   useEffect(() => {
     if (!activeLink) return;
@@ -212,7 +210,7 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome, onOp
         </div>
 
         <a
-          href={portalUrl}
+          href={POLAR_PORTAL_URL}
           target="_blank"
           rel="noopener noreferrer"
           className="cta-secondary inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs"
