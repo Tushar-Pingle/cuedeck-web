@@ -2,6 +2,11 @@ name = "cuedeck-web"
 main = "worker/index.ts"
 compatibility_date = "2025-01-15"
 
+# Attaches the site to the domain (DNS record + SSL) on every `wrangler deploy`.
+[[routes]]
+pattern = "cuedeckdj.com"
+custom_domain = true
+
 [assets]
 directory = "./dist"
 binding = "ASSETS"

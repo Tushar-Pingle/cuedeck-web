@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, Check, ChevronDown, Download, KeyRound, Laptop, ShieldCheck } from 'lucide-react';
-import { FAQ_ITEMS, PRICING_FEATURES } from '../data/siteData';
+import { FAQ_ITEMS, POLAR_CHECKOUT_URL, PRICING_FEATURES } from '../data/siteData';
 
 interface PricingSectionProps {
   onOpenDownload: () => void;
@@ -10,8 +10,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onOpenDownload }
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [checkoutNotice, setCheckoutNotice] = useState(false);
 
-  const checkoutUrl = (import.meta.env.VITE_POLAR_CHECKOUT_URL as string | undefined)?.trim() || '';
-  const hasCheckoutUrl = Boolean(checkoutUrl && /^https:\/\//i.test(checkoutUrl));
+  const hasCheckoutUrl = /^https:\/\//i.test(POLAR_CHECKOUT_URL);
 
   return (
     <section
@@ -73,7 +72,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onOpenDownload }
                 {hasCheckoutUrl ? (
                   <a
                     id="pricing-checkout-btn"
-                    href={checkoutUrl}
+                    href={POLAR_CHECKOUT_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="cta-primary inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-6 py-3.5 text-sm sm:text-[15px]"

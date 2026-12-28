@@ -234,6 +234,13 @@ export interface DownloadPlatformInfo {
 
 export const DEFAULT_RELEASE_VERSION = '3.1.1';
 
+// Public Polar.sh links (safe to ship in the browser). VITE_POLAR_* build variables override them.
+export const POLAR_CHECKOUT_URL =
+  import.meta.env.VITE_POLAR_CHECKOUT_URL?.trim() ||
+  'https://buy.polar.sh/polar_cl_Dm05fr1L8vrp57bW4ip7I6lDyo0009lY8nFu32ahFoS';
+export const POLAR_PORTAL_URL =
+  import.meta.env.VITE_POLAR_PORTAL_URL?.trim() || 'https://polar.sh/cuedeck/portal';
+
 export const DOWNLOAD_PLATFORMS: DownloadPlatformInfo[] = [
   {
     platform: 'mac-arm64',
