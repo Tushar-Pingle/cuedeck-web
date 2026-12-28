@@ -382,6 +382,35 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome, onOp
               </div>
             )}
 
+            <div
+              id="portal-windows-warning-note"
+              className="rounded-2xl border border-amber-deck/35 bg-amber-deck/10 px-4 py-3.5 text-sm leading-relaxed text-zinc-300"
+            >
+              <h2 className="font-semibold text-amber-100">On Windows, expect a security warning</h2>
+              <p className="mt-1">
+                CueDeck is new and its Windows installer isn&apos;t code-signed yet, so Chrome or
+                Windows may say it isn&apos;t commonly downloaded or is unrecognized. If you
+                downloaded it from this page:
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                <li>
+                  <strong className="text-zinc-100">Chrome:</strong> open the downloads list, select
+                  the file, then choose &ldquo;Download suspicious file&rdquo;.
+                </li>
+                <li>
+                  <strong className="text-zinc-100">Windows:</strong> choose &ldquo;More info&rdquo;,
+                  then &ldquo;Run anyway&rdquo;.
+                </li>
+              </ul>
+              <p className="mt-2">
+                If a warning names a virus or malware, don&apos;t open the file. Email{' '}
+                <a href="mailto:support@cuedeckdj.com" className="text-zinc-100 underline">
+                  support@cuedeckdj.com
+                </a>
+                .
+              </p>
+            </div>
+
             {/* Unlocked Platform Installers */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {verified.platforms.map((item) => {
