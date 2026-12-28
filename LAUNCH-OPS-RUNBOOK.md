@@ -410,13 +410,13 @@ When you ship a future update (e.g., `v3.2.0`):
    ```
 
 ### B. Microsoft Azure Artifact Signing (`$9.99 USD/mo`)
-*Available for Canadian self-employed individuals on Basic SKU (`$9.99 USD/mo`, 5,000 signatures/mo) — delivers instant Windows SmartScreen trust without an EV USB hardware token.*
+*Available for Canadian self-employed individuals on Basic SKU (`$9.99 USD/mo`, 5,000 signatures/mo) — no USB hardware token. It does **not** give instant SmartScreen trust: Microsoft says reputation builds over several weeks and hundreds of clean installs, but it then carries over to new versions signed by the same publisher. EV certificates no longer skip this either.*
 
-1. **Azure Setup (Canada Individual):** Create a Pay-As-You-Go Azure subscription → register `Microsoft.CodeSigning` provider → create an **Artifact Signing Account** (Basic SKU, `East US` or `North Central US`).
-2. **Identity Validation & Certificate Profile:** Run **Identity Validation → New Validation → Individual** (Canadian residential address + photo ID + liveness check). Once **Completed**, create a **Public Trust** Certificate Profile and note your **Endpoint URL**, **Account Name**, **Certificate Profile Name**, and **Publisher CN**.
+1. **Azure Setup (Canada Individual):** Create a Pay-As-You-Go Azure subscription whose billing account type is **Individual**, with legal name and address exactly matching your photo ID → register `Microsoft.CodeSigning` provider → create an **Artifact Signing Account** (Basic SKU, `East US` or `North Central US`).
+2. **Identity Validation & Certificate Profile:** Assign yourself the **Artifact Signing Identity Verifier** role (allow 1–30 business days for validation). Run **Identity Validation → New Validation → Individual** (Canadian residential address + photo ID + liveness check). Once **Completed**, create a **Public Trust** Certificate Profile and note your **Endpoint URL**, **Account Name**, **Certificate Profile Name**, and **Publisher CN**.
 3. **Entra ID Service Principal:** Create App Registration `cuedeck-github-signing`, note `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, create a Client Secret (`AZURE_CLIENT_SECRET`), and assign the **`Artifact Signing Certificate Profile Signer`** IAM role on your Artifact Signing Account.
 4. **Add 3 GitHub Actions Secrets** in `Tushar-Pingle/cuedeck-dj-academy`: `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`.
-5. **Enable in Desktop Config:** Add `win.azureSignOptions` (`publisherName`, `endpoint`, `certificateProfileName`, `codeSigningAccountName`) in `electron-builder.yml` and pass the 3 secrets to `npm run dist:win` on `windows-latest`.
+5. **Turn signing on:** Add 3 GitHub Actions **Variables** in the same repo: `AZURE_SIGNING_ENDPOINT` (e.g. `https://eus.codesigning.azure.net`), `AZURE_SIGNING_ACCOUNT`, `AZURE_SIGNING_PROFILE`. `build-desktop.yml` then signs and verifies the Windows installers. Do not add `publisherName` to `azureSignOptions`: the pinned electron-builder 25.1.8 passes it to the signing command as an unknown option.
 6. **Verify signed `.exe` (PowerShell):**
    ```powershell
    Get-AuthenticodeSignature .\CueDeck.Setup.X.Y.Z.exe | Format-List Status, SignerCertificate
