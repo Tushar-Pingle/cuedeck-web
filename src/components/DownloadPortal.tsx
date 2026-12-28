@@ -403,7 +403,7 @@ export const DownloadPortal: React.FC<DownloadPortalProps> = ({ onBackHome, onOp
                 </li>
               </ul>
               <p className="mt-2">
-                If a warning names a virus or malware, don&apos;t open the file. Email{' '}
+                For further support, contact{' '}
                 <a href="mailto:support@cuedeckdj.com" className="text-zinc-100 underline">
                   support@cuedeckdj.com
                 </a>
