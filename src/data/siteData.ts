@@ -232,7 +232,7 @@ export interface DownloadPlatformInfo {
   notes: string;
 }
 
-export const DEFAULT_RELEASE_VERSION = '3.1.1';
+export const DEFAULT_RELEASE_VERSION = '3.1.2';
 
 // Public Polar.sh links (safe to ship in the browser). VITE_POLAR_* build variables override them.
 export const POLAR_CHECKOUT_URL =
