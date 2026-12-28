@@ -204,18 +204,18 @@ npx wrangler r2 bucket create cuedeck-installers
 3. Copy **Access Key ID** (`R2_ACCESS_KEY_ID`) and **Secret Access Key** (`R2_SECRET_ACCESS_KEY`) immediately into your password manager.
 
 ### 4.3 Upload All 6 Worker Secrets to Cloudflare
+> **Shortest working setup:** `POLAR_ORGANIZATION_ID` and `POLAR_BENEFIT_ID` are public IDs and already live in `wrangler.toml`, so do not add them as secrets. The only secret you need is `DOWNLOAD_SIGNING_SECRET` (a long random string): keys are then checked through Polar's public endpoint, and downloads go through the Worker with 5-minute signed links. The Polar token and the R2 keys below are optional.
+
 Run each command and paste the value from your scratchpad when prompted (**never commit these files or keys**):
 
 ```bash
-npx wrangler secret put POLAR_ORGANIZATION_ID
+npx wrangler secret put DOWNLOAD_SIGNING_SECRET
+# Optional:
 npx wrangler secret put POLAR_ACCESS_TOKEN
-npx wrangler secret put POLAR_BENEFIT_ID
 npx wrangler secret put R2_ACCOUNT_ID
 npx wrangler secret put R2_ACCESS_KEY_ID
 npx wrangler secret put R2_SECRET_ACCESS_KEY
 ```
-
-*(Optional fallback: only needed if you ever disable S3 presigning — `npx wrangler secret put DOWNLOAD_SIGNING_SECRET` with a 32-char random string.)*
 
 ### 4.4 Configure Public Frontend URLs & Deploy `cuedeck-web`
 Create a local, **gitignored** `.env.production` inside `cuedeck-web`:

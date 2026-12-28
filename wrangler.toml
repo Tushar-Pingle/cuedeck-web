@@ -17,6 +17,9 @@ run_worker_first = true
 CUEDECK_RELEASE_VERSION = "3.1.1"
 POLAR_API_BASE = "https://api.polar.sh"
 R2_BUCKET_NAME = "cuedeck-installers"
+# Public Polar IDs, not secrets.
+POLAR_ORGANIZATION_ID = "fe9d258b-a9d9-425a-a0c7-a68cae4a19d7"
+POLAR_BENEFIT_ID = "ceb12844-8b3e-484c-a879-8c5e4a7dd8bb"
 
 [[r2_buckets]]
 binding = "INSTALLERS_BUCKET"
