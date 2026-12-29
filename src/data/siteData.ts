@@ -248,7 +248,7 @@ export const DOWNLOAD_PLATFORMS: DownloadPlatformInfo[] = [
     osName: 'macOS',
     arch: 'arm64 (M1-M4)',
     filename: `CueDeck-${DEFAULT_RELEASE_VERSION}-arm64.dmg`,
-    sizeLabel: '~97 MB',
+    sizeLabel: '~133 MB',
     notes: 'Native Apple Silicon build for M1, M2, M3, and M4 Macs.',
   },
   {
@@ -257,7 +257,7 @@ export const DOWNLOAD_PLATFORMS: DownloadPlatformInfo[] = [
     osName: 'macOS',
     arch: 'x64',
     filename: `CueDeck-${DEFAULT_RELEASE_VERSION}-x64.dmg`,
-    sizeLabel: '~102 MB',
+    sizeLabel: '~137 MB',
     notes: 'For Intel-based MacBook Pro and MacBook Air systems.',
   },
   {
@@ -266,7 +266,7 @@ export const DOWNLOAD_PLATFORMS: DownloadPlatformInfo[] = [
     osName: 'Windows',
     arch: 'x64',
     filename: `CueDeck.Setup.${DEFAULT_RELEASE_VERSION}.exe`,
-    sizeLabel: '~80 MB',
+    sizeLabel: '~114 MB',
     notes: 'Standard Windows 10/11 installer with Start Menu shortcut.',
   },
   {
@@ -275,7 +275,7 @@ export const DOWNLOAD_PLATFORMS: DownloadPlatformInfo[] = [
     osName: 'Windows',
     arch: 'x64',
     filename: `CueDeck.${DEFAULT_RELEASE_VERSION}.exe`,
-    sizeLabel: '~80 MB',
+    sizeLabel: '~114 MB',
     notes: 'Zero-install portable binary for studio USB drives.',
   },
   {
@@ -284,7 +284,7 @@ export const DOWNLOAD_PLATFORMS: DownloadPlatformInfo[] = [
     osName: 'Linux',
     arch: 'x86_64',
     filename: `CueDeck-${DEFAULT_RELEASE_VERSION}.AppImage`,
-    sizeLabel: '~107 MB',
+    sizeLabel: '~142 MB',
     notes: 'Universal AppImage. Run chmod +x before launching.',
   },
 ];
