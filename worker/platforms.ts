@@ -6,7 +6,7 @@ export type PlatformId =
   | 'linux-appimage';
 
 export const MAX_SIGNED_URL_TTL_SECONDS = 300;
-export const DEFAULT_RELEASE_VERSION = '3.1.2';
+export const DEFAULT_RELEASE_VERSION = '3.2.0';
 
 export interface PlatformAsset {
   platform: PlatformId;
