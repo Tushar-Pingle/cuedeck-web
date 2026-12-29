@@ -6,7 +6,7 @@ const FIXED_NOW_MS = Date.parse('2026-12-26T20:00:00.000Z');
 
 function createBaseEnv(overrides: Partial<Env> = {}): Env {
   return {
-    CUEDECK_RELEASE_VERSION: '3.1.2',
+    CUEDECK_RELEASE_VERSION: '3.2.0',
     POLAR_API_BASE: 'https://api.polar.sh',
     POLAR_ORGANIZATION_ID: 'org_cuedeck_123',
     POLAR_ACCESS_TOKEN: 'secret_polar_token_never_leak',
@@ -45,11 +45,11 @@ describe('Cloudflare Worker /api/download & /api/license/status', () => {
     const env = createBaseEnv();
 
     const platforms: Array<[PlatformId, string]> = [
-      ['win-setup', 'CueDeck.Setup.3.1.2.exe'],
-      ['win-portable', 'CueDeck.3.1.2.exe'],
-      ['mac-arm64', 'CueDeck-3.1.2-arm64.dmg'],
-      ['mac-x64', 'CueDeck-3.1.2-x64.dmg'],
-      ['linux-appimage', 'CueDeck-3.1.2.AppImage'],
+      ['win-setup', 'CueDeck.Setup.3.2.0.exe'],
+      ['win-portable', 'CueDeck.3.2.0.exe'],
+      ['mac-arm64', 'CueDeck-3.2.0-arm64.dmg'],
+      ['mac-x64', 'CueDeck-3.2.0-x64.dmg'],
+      ['linux-appimage', 'CueDeck-3.2.0.AppImage'],
     ];
 
     for (const [platform, expectedFilename] of platforms) {
@@ -158,7 +158,7 @@ describe('Cloudflare Worker /api/download & /api/license/status', () => {
 
     const fakeBucket = {
       get: vi.fn(async (key: string) => {
-        if (key === 'releases/v3.1.2/CueDeck-3.1.2.AppImage') {
+        if (key === 'releases/v3.2.0/CueDeck-3.2.0.AppImage') {
           return { body: 'fake-appimage-bytes' };
         }
         return null;
@@ -184,7 +184,7 @@ describe('Cloudflare Worker /api/download & /api/license/status', () => {
     const fileRes = await worker.fetch(new Request(mintData.downloadUrl), env);
     expect(fileRes.status).toBe(200);
     expect(fileRes.headers.get('Content-Disposition')).toBe(
-      'attachment; filename="CueDeck-3.1.2.AppImage"',
+      'attachment; filename="CueDeck-3.2.0.AppImage"',
     );
     expect(await fileRes.text()).toBe('fake-appimage-bytes');
 
